@@ -164,11 +164,23 @@ body:not(.ett-db) .unk{display:none!important}
 @media(max-height:640px){.pic{min-height:80px}.body p{font-size:16px}h2{font-size:26px}.opts{gap:8px}.opt{min-height:46px}}
 .card.t-v{padding:0;background:#0e1013;color:#f2efe8;--mute:#c9ccd1}
 .card.t-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e1013;cursor:pointer}
-.card.t-v .cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:48px 84px calc(16px + env(safe-area-inset-bottom)) 18px;background:linear-gradient(transparent,rgb(0 0 0/.7));color:#f2efe8;font-size:14px;pointer-events:none}
+.card.t-v .cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:48px 84px calc(30px + env(safe-area-inset-bottom)) 18px;background:linear-gradient(transparent,rgb(0 0 0/.7));color:#f2efe8;font-size:14px;pointer-events:none}
 .card.t-v .cap b{display:block;font-size:17px;font-weight:800;margin-bottom:2px}
 .card.t-v .rail{color:#fff}
-.vbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgb(255 255 255/.15);z-index:3}
-.vbar span{display:block;height:100%;width:0;background:var(--volt)}
+.vbar{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);height:24px;z-index:4;touch-action:none;cursor:pointer;display:flex;align-items:flex-end}
+.vbar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:rgb(255 255 255/.18);transition:height .15s}
+.vbar span{position:relative;display:block;height:4px;width:0;background:var(--volt);transition:height .15s}
+.vbar span::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;border-radius:50%;background:var(--volt);transform:translateY(-50%) scale(0);transition:transform .15s}
+.vbar.drag::before,.vbar.drag span{height:8px}.vbar.drag span::after{transform:translateY(-50%) scale(1)}
+.vtime{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:5;background:rgb(0 0 0/.6);color:#fff;font-weight:800;font-size:20px;padding:6px 14px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .15s;font-variant-numeric:tabular-nums}
+.vtime.on{opacity:1}
+.vseek{position:absolute;left:0;right:0;top:42%;z-index:3;display:flex;justify-content:space-between;padding:0 14%;pointer-events:none;opacity:0;transition:opacity .2s}
+.vseek.on{opacity:1}.vseek.on button{pointer-events:auto}
+.vseek button{width:64px;height:64px;border-radius:50%;border:0;background:rgb(0 0 0/.45);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px)}
+.vseek button:active{transform:scale(.9)}
+.vseek svg{width:34px;height:34px}
+.vrip{position:absolute;top:42%;z-index:4;width:84px;height:84px;margin-top:-10px;border-radius:50%;background:rgb(255 255 255/.22);color:#fff;font-weight:900;font-size:16px;display:grid;place-items:center;pointer-events:none;animation:vrip .6s ease-out forwards}
+@keyframes vrip{from{opacity:1;transform:scale(.7)}to{opacity:0;transform:scale(1.15)}}
 .top[data-t=v]{color:#f2efe8}
 
 .card.t-v .go{pointer-events:auto;display:inline-flex;align-items:center;margin-top:10px;min-height:44px;padding:8px 16px;border-radius:99px;border:0;background:var(--volt);color:#16181b;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 18px rgb(0 0 0/.35)}
@@ -648,6 +660,8 @@ let filter='all',list=[],cur=0;
 const SOC=()=>window.ETT&&window.ETT.social;
 const IC_CMT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 const IC_SHR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>';
+const IC_BACK10='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7a12 12 0 1 1-4 9"/><path d="M9 2v5H4"/><text x="16.5" y="20.5" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">10</text></svg>';
+const IC_FWD10='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7a12 12 0 1 0 4 9"/><path d="M23 2v5h5"/><text x="15.5" y="20.5" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">10</text></svg>';
 const IC_SND={off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>',on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'};
 let sound=false;
 const rail=c=>c.k==='intro'||c.k==='end'||c.k==='empty'?'':`<aside class="rail">
@@ -671,7 +685,7 @@ function inner(c){
   if(c.k==='intro')return `<div class="pic">${PIC.intro}</div><div class="body" style="padding-right:0"><h1>E-TekTok</h1><p>E-Technik in Häppchen. Wisch durch die Videos, tipp auf „Mehr Info“ für die Lernseite mit Quiz. Unter „Quiz“ checkst du dein ganzes Wissen.</p><button class="btn inst" data-act="install">📲 Als App installieren</button><div class="hint">${IC.up}Wisch hoch</div></div>${cap}`;
   if(c.k==='empty')return `<div class="pic">${S(`<path class="mk" d="M120 30h80v150l-40-30-40 30z" stroke-width="6"/>`)}</div><div class="body" style="padding-right:0"><h2>Noch nix gemerkt</h2><p>Tipp bei einer Karte aufs Lesezeichen. Hier landet dann alles, was du nochmal sehen willst.</p></div>`;
   if(c.k==='end'){const s=stats();return `<div class="body" style="padding-right:0;margin-top:auto"><span class="tag">Feed durch</span><h2>Stark, du hast alles gesehen.</h2><div class="stats"><div><b>${s.ok}/${s.tot}</b><span>Quiz richtig</span></div><div><b>${st.xp}</b><span>XP</span></div><div><b>${MODS.length}</b><span>Themen</span></div></div><p>Unter „Themen“ findest du alles nach Bereichen sortiert, unter „Quiz“ checkst du dein Wissen.</p><div class="row"><button class="btn" data-act="tab" data-f="quiz">Zum Quiz-Check</button><button class="btn ghost" data-act="top">Nach oben</button></div></div><div style="flex:1"></div>${cap}`}
-  if(c.k==='vid')return `<video src="videos/${c.v}.mp4" poster="videos/${c.v}.jpg" playsinline loop preload="metadata"${sound?'':' muted'} data-act="vtap" aria-label="${c.h}"></video><div class="vbar"><span></span></div><div class="cap"><b>${c.h}</b>${c.cap||''}<button class="go" data-act="learn">Mehr Info · Lernen + Quiz</button></div>${rail(c)}`;
+  if(c.k==='vid')return `<video src="videos/${c.v}.mp4" poster="videos/${c.v}.jpg" playsinline loop preload="metadata"${sound?'':' muted'} data-act="vtap" aria-label="${c.h}"></video><div class="vseek"><button data-act="seek" data-s="-10" aria-label="10 Sekunden zurück">${IC_BACK10}</button><button data-act="seek" data-s="10" aria-label="10 Sekunden vor">${IC_FWD10}</button></div><div class="vtime"></div><div class="vbar" role="slider" aria-label="Videoposition" tabindex="0"><span></span></div><div class="cap"><b>${c.h}</b>${c.cap||''}<button class="go" data-act="learn">Mehr Info · Lernen + Quiz</button></div>${rail(c)}`;
   let pic='',mid='';
   if(c.k==='info')pic=c.emo?`<div class="emo" aria-hidden="true">${c.emo}</div>`:PIC[c.pic];
   if(c.k==='lab')pic=PIC.bulb;
@@ -804,7 +818,9 @@ app.addEventListener('click',e=>{
   else if(act==='cmt'){if(SOC()){pauseAll();SOC().comments(c.id,c.h)}}
   else if(act==='share'){if(SOC())SOC().share(c.id,c.h)}
   else if(act==='more')openSheet(c);
-  else if(act==='snd'||act==='vtap'){const v=el.querySelector('video');
+  else if(act==='seek'){const v=el.querySelector('video');seekBy(el,v,+b.dataset.s);showSeek(el)}
+  else if(act==='vtap'&&dblSeek(el,e))return;
+  else if(act==='snd'||act==='vtap'){const v=el.querySelector('video');if(act==='vtap')showSeek(el);
     if(act==='vtap'&&!v.paused&&sound){v.pause();return}
     if(act==='vtap'&&v.paused){v.play().catch(()=>{});if(sound)return}
     sound=act==='snd'?!sound:true;feed.querySelectorAll('video').forEach(x=>x.muted=!sound);
@@ -823,8 +839,34 @@ app.addEventListener('click',e=>{
 app.addEventListener('input',e=>{
   const k=e.target.dataset.k;if(!k)return;const [g,f]=k.split('.');const v=parseFloat(String(e.target.value).replace(',','.'));
   if(!isFinite(v))return;st[g][f]=v;persist();live(e.target.closest('.card'),g)});
+/* ---------- Spulen: −10/+10, Doppeltipp links/rechts, Fortschrittsleiste ziehen ---------- */
+const fmtT=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function seekBy(el,v,d){if(!v||!isFinite(v.duration))return;v.currentTime=Math.max(0,Math.min(v.duration-0.2,v.currentTime+d));
+  const r=document.createElement('div');r.className='vrip';r.textContent=(d<0?'−':'+')+Math.abs(d)+' s';r.style[d<0?'left':'right']='10%';el.appendChild(r);setTimeout(()=>r.remove(),650)}
+const seekT=new WeakMap();
+function showSeek(el){const s=el.querySelector('.vseek');if(!s)return;s.classList.add('on');clearTimeout(seekT.get(el));seekT.set(el,setTimeout(()=>s.classList.remove('on'),2500))}
+let lastTap=null;
+function dblSeek(el,e){const v=el.querySelector('video');if(!v)return false;const r=v.getBoundingClientRect(),z=(e.clientX-r.left)/r.width,now=Date.now();
+  if(lastTap&&lastTap.v===v&&now-lastTap.t<320&&(z<.35||z>.65)&&(lastTap.z<.35)===(z<.35)){
+    // ersten Tipp rückgängig machen (Pause/Ton), dann spulen
+    if(sound!==lastTap.sound){sound=lastTap.sound;feed.querySelectorAll('video').forEach(x=>x.muted=!sound);const sb=el.querySelector('[data-act="snd"]');if(sb){sb.setAttribute('aria-pressed',sound);sb.querySelector('i').innerHTML=sound?IC_SND.on:IC_SND.off}}
+    if(lastTap.paused)v.pause();else v.play().catch(()=>{});
+    seekBy(el,v,z<.35?-10:10);lastTap={t:now,v,z,paused:lastTap.paused,sound};return true}
+  lastTap={t:now,v,z,paused:v.paused,sound};return false}
+let scrub=null;
+feed.addEventListener('pointerdown',e=>{const bar=e.target.closest('.vbar');if(!bar)return;const el=bar.closest('.card'),v=el&&el.querySelector('video');if(!v||!isFinite(v.duration))return;
+  e.preventDefault();e.stopPropagation();bar.setPointerCapture(e.pointerId);scrub={bar,v,el,t:el.querySelector('.vtime'),wasPaused:v.paused};bar.classList.add('drag');v.pause();scrubTo(e)});
+feed.addEventListener('pointermove',e=>{if(scrub)scrubTo(e)});
+const endScrub=()=>{if(!scrub)return;scrub.bar.classList.remove('drag');scrub.t.classList.remove('on');if(!scrub.wasPaused)scrub.v.play().catch(()=>{});scrub=null};
+feed.addEventListener('pointerup',endScrub);feed.addEventListener('pointercancel',endScrub);
+function scrubTo(e){const r=scrub.bar.getBoundingClientRect(),p=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),v=scrub.v;
+  v.currentTime=p*(v.duration-0.2);scrub.bar.querySelector('span').style.width=(p*100)+'%';scrub.t.textContent=fmtT(v.currentTime)+' / '+fmtT(v.duration);scrub.t.classList.add('on')}
+feed.addEventListener('click',e=>{if(e.target.closest('.vbar')){e.stopPropagation();e.preventDefault()}},true);
+feed.addEventListener('keydown',e=>{const bar=e.target.closest&&e.target.closest('.vbar');if(!bar||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();e.stopPropagation();const el=bar.closest('.card');seekBy(el,el.querySelector('video'),e.key==='ArrowLeft'?-5:5)});
+
 feed.addEventListener('dblclick',e=>{
-  if(e.target.closest('button,input,label,.opts,.pool,.lab'))return;
+  if(e.target.closest('button,input,label,.opts,.pool,.lab,.vbar,.vseek'))return;
+  {const v=e.target.closest('video');if(v){const r=v.getBoundingClientRect(),z=(e.clientX-r.left)/r.width;if(z<.35||z>.65)return}}
   const el=e.target.closest('.card');if(!el||!el.querySelector('[data-act="like"]'))return;
   if(!st.like[el.dataset.id])toggle(el,'like');
   const r=el.getBoundingClientRect(),bu=document.createElement('div');bu.className='burst';bu.innerHTML=IC.bolt;
@@ -840,6 +882,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&lp.classList.contains('on')){closeLP();return}
   if(lp.classList.contains('on')||filter!=='all')return;
   if(e.target.matches('input')||sheet.classList.contains('on'))return;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){const el=feed.children[cur],v=el&&el.querySelector('video');if(v){e.preventDefault();seekBy(el,v,e.key==='ArrowLeft'?-10:10);showSeek(el)}return}
   if(['ArrowDown','PageDown','j',' '].includes(e.key)){e.preventDefault();go(1)}
   else if(['ArrowUp','PageUp','k'].includes(e.key)){e.preventDefault();go(-1)}});
 
