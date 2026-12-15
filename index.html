@@ -867,14 +867,17 @@ function sIndex(){if(SIDX)return SIDX;SIDX=MODS.map(m=>{
   const H=nrm(head)+' '+nrm(head,1)+(m.lf?' '+m.lf.replace(/\s+/g,'').toLowerCase():''),B=nrm(body)+' '+nrm(body,1);
   return {m,H,B,words:[...new Set((H+' '+B).split(' ').filter(w=>w.length>3))],raw:plain([...cards.flatMap(c=>[c.h,...(c.p||[]),c.more]),...qz.flatMap(c=>[c.h,c.ex])].join(' ')).replace(/\s+/g,' ')}});return SIDX}
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let c=[i],mn=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));mn=Math.min(mn,c[j])}if(mn>max)return max+1;p=c}return p[b.length]}
-// kurze Begriffe (FI, LS, IP, LF3) nur als ganzes Wort, längere auch als Wortanfang/Teilwort, Tippfehler nur wenn sonst nichts passt
-function tokHit(e,t){const alts=[t,SYN[t]].filter(Boolean);
-  for(const a of alts){const re=new RegExp('(^| )'+a+(a.length<=3||/^lf\d/.test(a)?'( |$)':''));
-    if(re.test(e.H))return 6;if(re.test(e.B))return 2;if(a.length>=4&&e.H.includes(a))return 3;if(a.length>=5&&e.B.includes(a))return 1}
-  if(t.length>=5){const max=t.length>=8?2:1;if(e.words.some(w=>lev(t,w,max)<=max||lev(t,w.slice(0,t.length),max)<=max))return 0.5}
-  return 0}
+// Ranking: ganzes Wort im Titel > Wortanfang im Titel > ganzes Wort im Text > Wortanfang im Text > Teilwort > Tippfehler.
+// Wortanfänge zählen ab dem 1. Buchstaben, damit die Liste bei jedem Tastendruck mitläuft.
+const rx=(a,whole)=>new RegExp('(^| )'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(whole?'( |$)':''));
+function tokHit(e,t){let best=0;
+  for(const a of [t,SYN[t]].filter(Boolean)){const syn=a!==t;
+    let h=rx(a,1).test(e.H)?10:rx(a).test(e.H)?6:rx(a,1).test(e.B)?4:rx(a).test(e.B)?2:(a.length>=3&&e.H.includes(a))?1.5:(a.length>=4&&e.B.includes(a))?0.8:0;
+    if(syn&&h<4)h=0;best=Math.max(best,syn?h*0.8:h)}
+  if(!best&&t.length>=5){const max=t.length>=8?2:1;if(e.words.some(w=>lev(t,w,max)<=max||lev(t,w.slice(0,t.length),max)<=max))return 0.4}
+  return best}
 function search(q){const toks=nrm(q.replace(/\blf\s+(\d+)/gi,'lf$1')).split(' ').filter(Boolean);if(!toks.length)return null;
-  let r=sIndex().map(e=>{let sc=0,fz=false;for(const t of toks){const h=tokHit(e,t);if(!h)return null;if(h<1)fz=true;sc+=h}return {e,sc,fz}}).filter(Boolean);
+  let r=sIndex().map(e=>{let sc=0,fz=false;for(const t of toks){const h=tokHit(e,t);if(!h)return null;if(h<0.5)fz=true;sc+=h}return {e,sc,fz}}).filter(Boolean);
   if(r.some(x=>!x.fz))r=r.filter(x=>!x.fz);
   return r.sort((a,b)=>b.sc-a.sc)}
 function snippet(e,q){const raw=e.raw,low=raw.toLowerCase();const t=q.trim().toLowerCase().split(/\s+/).find(x=>x.length>1&&low.includes(x));if(!t)return '';
