@@ -23,7 +23,7 @@
 
   const css = `
   .ss-scrim{position:fixed;inset:0;z-index:110;background:#0008}
-  .ss{position:fixed;left:0;right:0;bottom:0;z-index:111;max-width:560px;margin:0 auto;max-height:78vh;display:flex;flex-direction:column;background:#151925;color:#e8eaf0;border-radius:18px 18px 0 0;font:15px/1.4 system-ui,sans-serif;box-shadow:0 -10px 40px #0006}
+  .ss{position:fixed;left:0;right:0;bottom:0;z-index:111;max-width:560px;margin:0 auto;max-height:calc(78vh - env(safe-area-inset-top));display:flex;flex-direction:column;background:#151925;color:#e8eaf0;border-radius:18px 18px 0 0;font:15px/1.4 system-ui,sans-serif;box-shadow:0 -10px 40px #0006}
   .ss *{box-sizing:border-box}.ss-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #ffffff12}
   .ss-h b{flex:1;font-size:15px}.ss-h small{color:#9aa3b5;display:block;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ss-x{background:#ffffff14;color:inherit;border:0;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer}
@@ -40,7 +40,7 @@
   .ss-p .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffd23f;color:#111;font-weight:800;flex:none}
   .ss-p[aria-pressed=true] .av{background:#46a758;color:#fff}
   .ss-note{color:#9aa3b5;font-size:12px;padding:0 16px 6px}
-  .ss-in{position:fixed;left:50%;transform:translateX(-50%);top:62px;z-index:105;width:min(92vw,420px);background:#151925;color:#e8eaf0;border-radius:14px;padding:12px 14px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0007;display:flex;gap:10px;align-items:center}
+  .ss-in{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));z-index:105;width:min(92vw,420px);background:#151925;color:#e8eaf0;border-radius:14px;padding:12px 14px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0007;display:flex;gap:10px;align-items:center}
   .ss-in div{flex:1}.ss-in small{color:#9aa3b5;display:block}.ss-in button{border:0;border-radius:10px;padding:8px 12px;font:700 13px system-ui,sans-serif;cursor:pointer}
   .ss-in .ss-go{padding:8px 12px}.ss-in .ss-x{width:30px;height:30px;font-size:15px}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);

@@ -73,9 +73,9 @@
       ETT._sb = sb; ETT._uid = uid;
       document.body.classList.add('ett-db');
       try { await loadScript(base + 'social.js'); } catch (e) { console.warn('[ETT] social.js fehlt', e); }
-      ping();
+      if (!ETT.isOwner) ping();
       setInterval(flush, 20000);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else ping(); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (!ETT.isOwner) ping(); });
       window.addEventListener('pagehide', flush);
     } else ETT.mode = 'local';
     ETT.ready = true;
@@ -163,8 +163,8 @@
   .ett-b.ett-in{position:static;flex:none;background:rgb(128 128 128/.22);border:0;backdrop-filter:none}
   .ett-b:focus-visible{outline:2px solid #5ef;outline-offset:2px}
   .ett-o{position:fixed;inset:0;z-index:100;background:#0b0d12;color:#e8eaf0;overflow:auto;font:14px/1.45 system-ui,sans-serif}
-  .ett-o *{box-sizing:border-box}.ett-w{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
-  .ett-h{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:16px}
+  .ett-o *{box-sizing:border-box}.ett-w{max-width:1100px;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+  .ett-h{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:16px;position:sticky;top:0;z-index:3;background:#0b0d12;padding:calc(14px + env(safe-area-inset-top)) 0 12px}
   .ett-h h2{margin:0;font-size:20px}.ett-x{background:#ffffff14;color:inherit;border:0;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
   .ett-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 18px}
   .ett-k div{background:#151925;border-radius:12px;padding:12px}.ett-k b{display:block;font-size:22px}.ett-k span{color:#9aa3b5;font-size:12px}
@@ -176,7 +176,7 @@
   .ett-s{overflow-x:auto;border-radius:12px}.ett-s>table{min-width:640px}
   .ett-tag{display:inline-block;background:#ffffff12;border-radius:6px;padding:1px 6px;margin:2px 4px 2px 0;font-size:12px}
   .ett-note{color:#9aa3b5;font-size:12px;margin-top:20px}
-  .ett-login{display:grid;place-items:center;padding:16px}
+  .ett-login{display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
   .ett-card{width:100%;max-width:380px;background:#151925;border-radius:18px;padding:22px}
   .ett-card h2{margin:0 0 4px;font-size:24px}.ett-card label{display:block;margin:12px 0 0}.ett-card label span{display:block;font-size:12px;color:#9aa3b5;margin-bottom:4px}
   .ett-card input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #ffffff22;background:#0b0d12;color:inherit}
@@ -211,7 +211,7 @@
     if (top) { b.classList.add('ett-in'); top.insertBefore(b, top.querySelector('.tabs')); } else document.body.appendChild(b);
   }
   function alertBox(text, withLogout) {
-    const o = el('div', 'ett-o'); o.style.background = '#000c'; o.style.display = 'grid'; o.style.placeItems = 'center';
+    const o = el('div', 'ett-o'); o.style.background = '#000c'; o.style.display = 'grid'; o.style.placeItems = 'center'; o.style.padding = 'env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
     const w = el('div'); w.style.cssText = 'max-width:380px;background:#151925;border-radius:16px;padding:20px;margin:16px';
     const p = el('p', null, text); p.style.marginTop = '0';
     const x = el('button', 'ett-x', 'Alles klar'); x.onclick = () => o.remove();
