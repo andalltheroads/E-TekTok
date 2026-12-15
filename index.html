@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>E-TekTok</title>
+<meta name="claude:search" content="E-TekTok ist eine Lern-App für die Ausbildung zum IT-System-Elektroniker im Stil eines vertikalen Kurzvideo-Feeds. Man wischt durch vertonte Erklärvideos zu E-Technik und Sperrfach (Ohm, FI, Netzsysteme, Prüfen, USV) Grundlagen (Reihe/parallel, Kirchhoff, Wechsel- und Drehstrom, Kondensator, Netzteil, LED), Schutztechnik (LS-Schalter, Abschaltbedingung, Potentialausgleich, Überspannungsschutz, Messen) und den übrigen Lernfeldern (OSI-Modell, TCP/UDP, WLAN, Passwörter, DSGVO, Virtualisierung, Azubi-Rechte, IP-Adressen, IT-Sicherheit, SQL, Support, Sensoren, APIs, VLAN, Backup, Instandhaltung), öffnet per Mehr Info eine interaktive Lernseite mit Rechnern und Sortierspielen und beantwortet am Ende ein Quiz. Ein Quiz-Bereich sammelt alle Fragen zum Wissens-Check.">
+<meta name="theme-color" content="#0e1013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="E-TekTok">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kumpelhaft, kurz, GenZ, aber fachlich sauber
+   IDEA: ein Kurzvideo-Feed, in dem jede Karte ein Schaltkreis-Häppchen ist
+   PICTURE: pro Karte eine große Zeichnung (Tanks, Leitungen, Birne, Schutzschalter) mit fließendem Strom
+   COLOUR and TYPE: Nacht-Schwarz, Kupfer, Signalgelb; Archivo breit und fett für Hooks
+   LAYOUT: Vollbild-Karten mit Snap, Aktionsleiste rechts, Tabs oben, Text unten links */
+:root{color-scheme:light dark;--bg:light-dark(#f5f1e8,#0e1013);--ink:light-dark(#16181b,#f2efe8);--mute:light-dark(#575b62,#a7abb1);--line:light-dark(#d6cfc0,#2b2f35);--out:light-dark(#e2dacb,#050607);--volt:#ffd23f;--cu:#b4501c;--ok:#13914a;--bad:#d7263d;--water:#2f8cff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--out);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+button,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.app{position:relative;height:100dvh;max-width:460px;margin:0 auto;background:var(--bg);overflow:hidden}
+@media(min-width:640px) and (min-height:700px){.app{height:calc(100dvh - 40px);margin-top:20px;border-radius:30px;box-shadow:0 24px 70px rgb(0 0 0/.35)}}
+.feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.card{--cb:var(--bg);position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding:calc(62px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:var(--cb);color:var(--ink);overflow:hidden}
+.t-c{--cb:var(--cu);color:#fff7ef;--mute:#ffd8c0;--line:rgb(255 255 255/.3)}
+.t-y{--cb:var(--volt);color:#16181b;--mute:#4d4421;--line:rgb(0 0 0/.2)}
+.pic{flex:1 1 auto;min-height:100px;display:grid;place-items:center;margin-bottom:8px}
+.pic svg{width:100%;height:100%;max-height:260px}
+.body{flex:none;padding-right:62px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+h1,h2{font-weight:850;font-stretch:112%;line-height:1.05;text-wrap:balance;margin:10px 0 8px;letter-spacing:-.01em}
+h2{font-size:clamp(28px,7.6vw,36px)}
+h2.q{font-size:clamp(22px,6vw,27px);line-height:1.15}
+h1{font-size:clamp(44px,13vw,60px);font-stretch:125%}
+.body p{margin:0 0 6px;font-size:17px;line-height:1.42}
+.cap{flex:none;font-size:13px;color:var(--mute);margin-top:8px;padding-right:62px}
+.rail{position:absolute;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;align-items:center;z-index:2}
+.rb{width:54px;border:0;background:none;color:inherit;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:0}
+.rb i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgb(128 128 128/.2);transition:transform .15s}
+.rb:active i{transform:scale(.88)}
+.rb svg{width:24px;height:24px}
+.rb[aria-pressed=true] i{background:var(--volt);color:#16181b}
+.t-y .rb[aria-pressed=true] i{background:#16181b;color:var(--volt)}
+.rb[aria-pressed=true] .mk{fill:currentColor}
+.top{position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 6px 6px;color:var(--ink);pointer-events:none}
+.top[data-t=c]{color:#fff7ef}.top[data-t=y]{color:#16181b}
+.top>*{pointer-events:auto}
+.tabs{display:flex;flex:1;justify-content:center}
+.tabs button{border:0;background:none;color:inherit;font-size:15px;font-weight:700;padding:8px 9px;opacity:.6;border-bottom:2px solid transparent;cursor:pointer;min-height:44px;white-space:nowrap}
+.tabs button[aria-selected=true]{opacity:1;border-color:currentColor}
+.algo{position:absolute;left:0;right:0;top:calc(58px + env(safe-area-inset-top));z-index:5;display:flex;justify-content:center;gap:6px;padding:0 10px;pointer-events:none}
+.algo button{pointer-events:auto;border:0;border-radius:99px;padding:6px 11px;min-height:32px;font-size:13px;font-weight:700;background:rgb(0 0 0/.38);color:#fff;backdrop-filter:blur(6px);cursor:pointer;white-space:nowrap}
+.algo button[aria-pressed=true]{background:var(--volt);color:#16181b}
+.algo.off{display:none}
+.xp{display:flex;align-items:center;gap:4px;font-weight:800;font-size:14px;padding:6px 10px;border-radius:99px;background:rgb(128 128 128/.22);white-space:nowrap}
+.xp svg{width:15px;height:15px;color:inherit}
+.prog{position:absolute;left:0;top:0;height:3px;background:currentColor;transition:width .25s;opacity:.8}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{min-height:52px;border-radius:14px;border:2px solid currentColor;background:transparent;color:inherit;font-size:17px;font-weight:650;text-align:left;padding:10px 14px;cursor:pointer}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt:disabled{cursor:default}.opt:disabled:not(.ok):not(.bad){opacity:.45}
+.fb{margin:12px 0 0;font-size:16px;line-height:1.4}
+.fb b{font-weight:800}
+.lab{display:grid;gap:4px;margin-top:8px}
+.lab label{display:flex;justify-content:space-between;font-weight:650;font-size:15px}
+.lab label b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;accent-color:var(--volt);margin:0}
+.t-c input[type=range]{accent-color:#fff}
+.num{width:96px;font-size:16px;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit}
+.big{font-size:clamp(42px,12vw,58px);font-weight:900;font-stretch:118%;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro{text-align:center}
+.ro small{display:block;font-size:16px;font-weight:600;margin-top:6px;opacity:.85}
+.bars{width:100%;display:grid;gap:12px;align-self:center}
+.bar{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center}
+.bar b{font-size:16px;font-weight:800;text-align:right;white-space:nowrap}
+.bar div{position:relative}
+.bar span{display:block;height:14px;border-radius:7px;background:var(--volt)}
+.bar em{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:3px}
+.bar.hot span{background:var(--bad)}
+.slots{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;counter-reset:s}
+.slots li{counter-increment:s;display:flex;gap:10px;align-items:center;min-height:38px;padding:6px 10px;border-radius:12px;border:2px dashed var(--line);font-size:15px;font-weight:650}
+.slots li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:rgb(0 0 0/.2)}
+.slots li.f{border-style:solid;border-color:currentColor}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pool button{min-height:44px;border-radius:12px;border:0;background:#fff7ef;color:#16181b;font-size:15px;font-weight:650;padding:8px 12px;cursor:pointer;text-align:left}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.btn{min-height:48px;border-radius:14px;border:0;padding:10px 18px;font-size:16px;font-weight:750;cursor:pointer;background:#fff7ef;color:#16181b}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.inst{display:none;margin-top:14px;background:var(--volt,#ffd23f);color:#16181b}
+body.can-install .inst{display:inline-flex;align-items:center;gap:6px}
+body:not(.ett-db) .unk{display:none!important}
+.unkbox{margin:18px 0 6px;padding:14px 16px;border-radius:16px;border:2px dashed currentColor;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.unkbox p{margin:0;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.stats div{border:2px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.stats b{display:block;font-size:30px;font-weight:900;font-stretch:115%;line-height:1.05}
+.stats span{font-size:13px;color:var(--mute)}
+.hint{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:15px;margin-top:6px;padding-right:0}
+.hint svg{width:28px;height:28px;animation:up 1.4s ease-in-out infinite}
+@keyframes up{50%{transform:translateY(-8px)}}
+.flow{stroke-dasharray:1 13;stroke-linecap:round;animation:fl .8s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-14}}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0/.5);z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;inset:auto 0 0;z-index:10;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));max-height:78%;overflow:auto;transform:translateY(105%);transition:transform .25s ease;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h3{font-size:22px;font-weight:850;font-stretch:110%;line-height:1.15;margin:0 0 10px;padding-right:44px}
+.sheet p,.sheet li{font-size:16px;line-height:1.5}
+.sheet .x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgb(128 128 128/.18);color:inherit;font-size:22px;cursor:pointer}
+.toast{position:absolute;left:50%;top:84px;z-index:8;transform:translate(-50%,-10px);background:#16181b;color:var(--volt);font-weight:850;font-size:18px;padding:8px 16px;border-radius:99px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.burst{position:absolute;z-index:4;width:90px;height:90px;margin:-45px 0 0 -45px;color:var(--volt);pointer-events:none;animation:bu .7s ease-out forwards}
+@keyframes bu{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-40px);opacity:0}}
+.dnav{position:fixed;left:calc(50% + 250px);top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:12px}
+.dnav button{width:52px;height:52px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);cursor:pointer;box-shadow:0 4px 16px rgb(0 0 0/.2)}
+.dnav svg{width:22px;height:22px}
+@media(hover:hover) and (min-width:640px){.dnav{display:flex}}
+@media(max-height:640px){.pic{min-height:80px}.body p{font-size:16px}h2{font-size:26px}.opts{gap:8px}.opt{min-height:46px}}
+.card.t-v{padding:0;background:#0e1013;color:#f2efe8;--mute:#c9ccd1}
+.card.t-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0e1013;cursor:pointer}
+.card.t-v .cap{position:absolute;left:0;right:0;bottom:0;margin:0;padding:48px 84px calc(16px + env(safe-area-inset-bottom)) 18px;background:linear-gradient(transparent,rgb(0 0 0/.7));color:#f2efe8;font-size:14px;pointer-events:none}
+.card.t-v .cap b{display:block;font-size:17px;font-weight:800;margin-bottom:2px}
+.card.t-v .rail{color:#fff}
+.vbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgb(255 255 255/.15);z-index:3}
+.vbar span{display:block;height:100%;width:0;background:var(--volt)}
+.top[data-t=v]{color:#f2efe8}
+
+.card.t-v .go{pointer-events:auto;display:inline-flex;align-items:center;margin-top:10px;min-height:44px;padding:8px 16px;border-radius:99px;border:0;background:var(--volt);color:#16181b;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 18px rgb(0 0 0/.35)}
+.panel{position:absolute;inset:0;z-index:4;background:var(--bg);color:var(--ink);overflow-y:auto;padding:calc(72px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));display:none}
+.panel.on{display:block}
+.panel h2{margin-top:6px}
+.tile{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);background:transparent;color:inherit;border-radius:20px;padding:10px;margin-top:12px;cursor:pointer;font:inherit}
+.tile img{width:84px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#0e1013}
+.tile b{display:block;font-size:18px;font-weight:850;line-height:1.15}
+.tile span{display:block;font-size:14px;color:var(--mute);margin:4px 0}
+.tile em{font-style:normal;font-weight:700;font-size:14px}
+.spb{display:inline-block;vertical-align:middle;margin-left:6px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--bad);color:#fff}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}
+.meter span{display:block;height:100%;background:var(--ok);border-radius:5px}
+.qbig{font-size:clamp(46px,14vw,66px);font-weight:900;font-stretch:118%;line-height:1;font-variant-numeric:tabular-nums}
+.qrow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.panel .btn{background:var(--ink);color:var(--bg)}
+.panel .btn.ghost{background:transparent;color:inherit}
+.panel .btn:disabled{opacity:.4;cursor:default}
+.mrow{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.mrow b{font-size:16px;font-weight:800}
+.mrow small{color:var(--mute);font-size:14px}
+.lp{position:absolute;inset:0;z-index:7;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;transform:translateX(105%);transition:transform .28s ease,visibility .28s;visibility:hidden}
+.lp.on{transform:none;visibility:visible}
+.lph{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.lph h3{margin:0;font-size:18px;font-weight:850;font-stretch:108%;flex:1;line-height:1.15}
+.lph .bar2{position:absolute;left:0;bottom:-1px;height:3px;background:var(--volt);width:0}
+.back{width:44px;height:44px;border-radius:50%;border:0;background:rgb(128 128 128/.18);color:inherit;cursor:pointer;flex:none;display:grid;place-items:center}
+.back svg{width:22px;height:22px}
+.lp .card{height:auto;scroll-snap-align:none;padding:22px 18px 18px;margin:12px;border-radius:22px}
+.lp .card.t-n{border:2px solid var(--line)}
+.lp .pic{min-height:0;height:190px;flex:none}
+.lp .body{padding-right:0}
+.lp .rail,.lp .cap{display:none}
+.lp details{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.lp summary{font-weight:750;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.lp details p,.lp details li{font-size:16px;line-height:1.5}
+.lpi{margin:16px 12px 4px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center}
+.lpi img{width:92px;aspect-ratio:9/16;object-fit:cover;border-radius:14px;background:#0e1013}
+.lpi p{margin:0 0 8px;color:var(--mute)}
+.lpi .btn{min-height:44px;padding:8px 14px;font-size:15px;background:var(--ink);color:var(--bg)}
+.qh{margin:30px 18px 0;font-size:28px;font-weight:850;font-stretch:112%;line-height:1.1}
+.qh+p{margin:4px 18px 0;color:var(--mute)}
+.sum{margin:14px 12px 40px;padding:22px 18px;border-radius:22px;background:var(--cu);color:#fff7ef}
+.sum .btn{background:#fff7ef;color:#16181b}.sum .btn.ghost{background:transparent;color:inherit}
+.emo{font-size:clamp(84px,26vw,120px);line-height:1;filter:drop-shadow(0 8px 18px rgb(0 0 0/.25))}
+.grp{margin:26px 0 0;font-size:20px;font-weight:850}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top" id="top">
+    <span class="prog" id="prog"></span>
+    <nav class="tabs" role="tablist" aria-label="Feed">
+      <button role="tab" data-f="all" aria-selected="true">Für dich</button>
+      <button role="tab" data-f="themen" aria-selected="false">Themen</button>
+      <button role="tab" data-f="quiz" aria-selected="false">Quiz</button>
+    </nav>
+    <span class="xp" aria-label="Erfahrungspunkte"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b id="xp">0</b> XP</span>
+  </header>
+  <nav class="algo" id="algo" aria-label="Feed sortieren">
+    <button data-algo="random" aria-pressed="false">Random</button>
+    <button data-algo="thema" aria-pressed="false">Nach Thema</button>
+    <button data-algo="lf" aria-pressed="false">Lernfeld</button>
+    <button data-algo="viral" aria-pressed="false">Viral 🔥</button>
+  </nav>
+  <main class="feed" id="feed" tabindex="-1">
+    <section class="card"><div class="body"><h2>E-TekTok lädt …</h2></div></section>
+  </main>
+  <section class="panel" id="panel" aria-live="polite"></section>
+  <section class="lp" id="lp" role="dialog" aria-modal="true" aria-label="Lernseite"></section>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shH">
+    <div class="grab"></div>
+    <button class="x" id="shX" aria-label="Schließen">×</button>
+    <h3 id="shH"></h3>
+    <div id="shB"></div>
+  </div>
+</div>
+<nav class="dnav" aria-label="Karten wechseln">
+  <button id="prev" aria-label="Vorherige Karte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+  <button id="next" aria-label="Nächste Karte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+</nav>
+<script>
+{
+const IC={
+  bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  mark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path class="mk" d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  q:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5M12 17v.01"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>'
+};
+const S=(inner,vb='0 0 320 200')=>`<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const T=(x,y,t,sz=16,w=700,a='middle')=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="${w}" text-anchor="${a}" fill="currentColor" stroke="none">${t}</text>`;
+
+const PIC={
+syms:S(`<g stroke-width="3.5"><path d="M30 50 A20 20 0 0 1 70 50 Z M50 50 V68"/><circle cx="148" cy="58" r="9"/><path d="M155 51 L176 28 L184 35"/><circle cx="262" cy="45" r="20"/><path d="M248 31 L276 59 M248 59 L276 31"/><rect x="40" y="110" width="20" height="50" rx="2"/><path d="M50 100 V170"/><path d="M160 105 V135 M140 135 H180 M147 145 H173 M154 155 H166"/><circle cx="262" cy="135" r="24"/><path d="M262 118 V136 M248 136 H276 M253 143 H271 M258 150 H266"/></g>${T(50,90,'Steckdose',12,700)}${T(160,90,'Schalter',12,700)}${T(262,90,'Leuchte',12,700)}${T(50,190,'Sicherung',12,700)}${T(160,190,'Erde',12,700)}${T(262,190,'Schutzleiter',12,700)}`),
+intro:S(`<circle cx="160" cy="100" r="88" fill="var(--volt)" stroke="none"/><path d="M180 22 L110 112 H156 L136 182 L214 84 H168 Z" fill="#16181b" stroke="none"/><path d="M40 60 L58 68 M32 110 H52 M44 156 L60 146 M280 60 L262 68 M288 110 H268 M276 156 L260 146" stroke="var(--volt)"/>`),
+tanks:S(`<rect x="28" y="22" width="84" height="134" rx="8"/><rect x="33" y="46" width="74" height="105" rx="4" fill="var(--water)" stroke="none" opacity=".85"/><rect x="208" y="92" width="84" height="64" rx="8"/><rect x="213" y="128" width="74" height="23" rx="4" fill="var(--water)" stroke="none" opacity=".85"/><path d="M112 142 H208" stroke="var(--water)" stroke-width="12"/><path class="flow" d="M112 142 H208" stroke="#fff" stroke-width="5"/><path d="M112 46 H160 M150 128 H208" stroke-width="2" stroke-dasharray="4 5" opacity=".6"/><path d="M150 52 V122 M142 62 L150 52 L158 62 M142 112 L150 122 L158 112" stroke-width="3"/>${T(172,98,'U',30,850,'start')}${T(70,184,'+ viel Druck',15)}${T(250,184,'− wenig',15)}`),
+loop:S(`<path d="M40 40 H280 V160 H40 Z" stroke-width="6" opacity=".35"/><path class="flow" d="M40 40 H280 V160 H40 Z" stroke="var(--volt)" stroke-width="8"/><circle cx="160" cy="40" r="26" fill="var(--cb)"/>${T(160,49,'A',26,850)}<rect x="146" y="146" width="28" height="28" fill="var(--cb)" stroke="none"/><path d="M152 140 V180" stroke-width="5"/><path d="M168 150 V170" stroke-width="7"/>${T(140,134,'+',18)}${T(180,134,'−',18)}${T(160,108,'I fließt im Kreis',17,700)}`),
+pipe:S(`<path d="M20 70 H110 C130 70 130 88 150 88 H170 C190 88 190 70 210 70 H300 V130 H210 C190 130 190 112 170 112 H150 C130 112 130 130 110 130 H20 Z" fill="var(--water)" stroke="none" opacity=".85"/><path d="M20 70 H110 C130 70 130 88 150 88 H170 C190 88 190 70 210 70 H300 M20 130 H110 C130 130 130 112 150 112 H170 C190 112 190 130 210 130 H300"/><path class="flow" d="M22 100 H298" stroke="#fff" stroke-width="5"/><path d="M105 31 H135 M185 31 H215" stroke-width="3"/><rect x="135" y="20" width="50" height="22" stroke-width="3"/>${T(160,170,'Engstelle = Widerstand R',16)}`),
+tri:S(`<path d="M160 16 L290 186 H30 Z" stroke-width="5"/><path d="M78 124 H242 M160 124 V186" stroke-width="4"/>${T(160,104,'U',54,900)}${T(110,172,'R',40,900)}${T(210,172,'I',40,900)}`),
+bulb:S(`<circle id="glow" cx="160" cy="76" r="92" fill="var(--volt)" stroke="none" opacity=".3"/><circle id="glass" cx="160" cy="72" r="48" fill="var(--volt)" fill-opacity=".3"/><path d="M146 112 V88 l7 -8 l7 8 l7 -8 l7 8 V112" stroke-width="3"/><rect x="136" y="116" width="48" height="34" rx="5" fill="var(--cb)"/><path d="M138 128 H182 M138 139 H182" stroke-width="3"/><path d="M152 150 L156 162 H164 L168 150" stroke-width="3"/>`),
+series:S(`<path d="M40 32 H280 V170 H40 Z" stroke-width="5" opacity=".4"/><path class="flow" d="M40 32 H280 V170 H40 Z" stroke="var(--volt)" stroke-width="7"/><rect x="86" y="20" width="64" height="24" rx="3" fill="var(--cb)"/><rect x="180" y="20" width="64" height="24" rx="3" fill="var(--cb)"/>${T(118,38,'R1',15,800)}${T(212,38,'R2',15,800)}<rect x="28" y="86" width="24" height="30" fill="var(--cb)" stroke="none"/><path d="M22 92 H58" stroke-width="5"/><path d="M30 108 H50" stroke-width="7"/>${T(160,96,'I ist überall gleich',17)}${T(160,122,'U = U1 + U2',17,600)}`),
+parallel:S(`<path d="M40 30 H240 M40 170 H240 M40 30 V170 M140 30 V170 M240 30 V170" stroke-width="5" opacity=".4"/><path class="flow" d="M40 100 V30 H140 V170 H40 Z" stroke="var(--volt)" stroke-width="7"/><path class="flow" d="M40 100 V30 H240 V170 H40 Z" stroke="var(--volt)" stroke-width="7"/><rect x="128" y="70" width="24" height="60" rx="3" fill="var(--cb)"/><rect x="228" y="70" width="24" height="60" rx="3" fill="var(--cb)"/>${T(160,105,'R1',15,800,'start')}${T(260,105,'R2',15,800,'start')}<rect x="28" y="86" width="24" height="30" fill="var(--cb)" stroke="none"/><path d="M22 92 H58" stroke-width="5"/><path d="M30 108 H50" stroke-width="7"/>${T(160,194,'U ist an jedem Zweig gleich',15)}`),
+pc:S(`<rect x="200" y="22" width="88" height="150" rx="10" fill="var(--cb)"/><circle cx="244" cy="70" r="22" stroke-width="3"/><path d="M244 52 V88 M226 70 H262" stroke-width="2" opacity=".6"/><path d="M216 120 H272 M216 132 H272" stroke-width="3" opacity=".6"/><path d="M200 150 C150 150 140 176 84 176"/><rect x="44" y="164" width="40" height="24" rx="5" fill="var(--cb)"/><path d="M36 170 H44 M36 182 H44" stroke-width="3"/>${T(100,82,'500 W',40,900)}${T(100,116,'≈ 2,2 A',22,700)}`),
+fi:S(`<rect x="34" y="16" width="96" height="164" rx="10" fill="var(--cb)"/><rect x="66" y="48" width="32" height="54" rx="5" fill="currentColor" stroke="none"/>${T(82,140,'B16',20,850)}<rect x="160" y="16" width="126" height="164" rx="10" fill="var(--cb)"/><rect x="206" y="48" width="32" height="54" rx="5" fill="currentColor" stroke="none"/>${T(200,140,'30 mA',18,850)}<circle cx="260" cy="134" r="13" stroke-width="3"/>${T(260,140,'T',15,850)}${T(82,202,'schützt Leitung',15,600)}${T(223,202,'schützt dich',15,600)}`,'0 0 320 210'),
+sk:S(`<circle cx="55" cy="78" r="34"/><path d="M55 56 V80 M36 80 H74 M42 90 H68 M49 100 H61" stroke-width="3.5"/><rect x="128" y="46" width="64" height="64"/><rect x="144" y="62" width="32" height="32"/><path d="M265 42 L301 78 L265 114 L229 78 Z"/>${T(265,86,'III',20,850)}${T(55,146,'I',26,900)}${T(160,146,'II',26,900)}${T(265,146,'III',26,900)}${T(55,172,'Schutzleiter',13,600)}${T(160,172,'doppelt isoliert',13,600)}${T(265,172,'Kleinspannung',13,600)}`),
+stamp:S(`<g transform="rotate(-8 160 100)"><circle cx="160" cy="100" r="86" stroke-width="6"/><circle cx="160" cy="100" r="72" stroke-width="2"/>${T(160,72,'AP 2 · 10 %',18,700)}${T(160,110,'Sperrfach',30,900)}${T(160,138,'mind. ausreichend',15,700)}</g>`)
+};
+
+const RULES=['Freischalten','Gegen Wiedereinschalten sichern','Spannungsfreiheit feststellen','Erden und kurzschließen','Benachbarte, unter Spannung stehende Teile abdecken oder abschranken'];
+const SHUF=[2,4,0,3,1];
+
+const CARDS=[
+{id:'intro',k:'intro',th:'n',cap:'@etektok · Prototyp · Lernfeld 2'},
+{id:'u',k:'info',th:'n',pic:'tanks',tag:'Grundgrößen · U',h:'Spannung ist Druck, nicht Strom',p:['Spannung U, gemessen in Volt (V), ist der Druckunterschied zwischen zwei Punkten. Sie schiebt die Elektronen an.','Steckdose 230 V · USB 5 V · Handy-Akku ca. 3,7 V'],cap:'#spannung #volt #lf2',more:'<p>Spannung liegt immer <b>zwischen</b> zwei Punkten an. Darum misst du sie <b>parallel</b> zum Bauteil.</p><p>Formelzeichen U, Einheit Volt (V). Gleichspannung (DC) kommt z. B. aus dem Akku, Wechselspannung (AC) aus der Steckdose, bei uns mit 50 Hz.</p>'},
+{id:'i',k:'info',th:'c',pic:'loop',tag:'Grundgrößen · I',h:'Strom ist das, was wirklich fließt',p:['Stromstärke I, gemessen in Ampere (A), sagt, wie viel Ladung pro Sekunde durch die Leitung rauscht.','Strom fließt nur im geschlossenen Kreis. Kein Kreis, kein Strom.'],cap:'#strom #ampere #lf2',more:'<p>Strom misst du <b>in Reihe</b>: Das Messgerät kommt mit in den Stromkreis.</p><p>1 A = 1.000 mA. Die technische Stromrichtung läuft von Plus nach Minus. Die Elektronen selbst laufen andersrum, für Rechnungen ist das egal.</p>'},
+{id:'r',k:'info',th:'n',pic:'pipe',tag:'Grundgrößen · R',h:'Widerstand bremst den Flow',p:['Widerstand R, gemessen in Ohm (Ω), ist die Engstelle. Je größer R, desto weniger Strom kommt bei gleicher Spannung durch.','Lange, dünne Leitung = mehr Widerstand. Darum wird ein Kabel unter Last warm.'],cap:'#widerstand #ohm #lf2',more:'<p>Widerstand einer Leitung: <b>R = ρ · l / A</b> (Länge l in m, Querschnitt A in mm², spezifischer Widerstand ρ; Kupfer ca. 0,0178 Ω·mm²/m).</p><p>Widerstand misst du nur, wenn die Schaltung <b>spannungsfrei</b> ist.</p>'},
+{id:'ohm',k:'info',th:'c',pic:'tri',tag:'Ohmsches Gesetz',h:'U = R · I. Mehr brauchst du erstmal nicht.',p:['Halt im Dreieck die gesuchte Größe zu, der Rest ist die Formel: I = U / R, R = U / I, U = R · I.'],cap:'#ohmschesgesetz #formel #lf2',more:'<p>Das gilt für ohmsche Widerstände mit gerader Kennlinie.</p><p>Einheiten-Check: V = Ω · A. Häufigster Fehler: mA nicht in A umrechnen. 20 mA = 0,02 A.</p>'},
+{id:'lab',k:'lab',th:'n',tag:'Ohm-Labor',h:'Dreh am Regler, check die Birne',cap:'#ohmlabor #probieresaus',more:'<p>Mehr Spannung bei gleichem Widerstand = mehr Strom. Mehr Widerstand bei gleicher Spannung = weniger Strom.</p><p>Die Leistung P = U · I bestimmt, wie hell die Birne wird.</p>'},
+{id:'q1',k:'quiz',th:'y',h:'USB-Lämpchen: 5 V, Widerstand 10 Ω. Wie viel Strom fließt?',o:['50 A','0,5 A','2 A'],a:1,ex:'I = U / R = 5 V / 10 Ω = <b>0,5 A</b>. Wer auf 50 A kommt, hat multipliziert statt geteilt.',cap:'#quiz #ohm'},
+{id:'reihe',k:'info',th:'n',pic:'series',tag:'Schaltungen · Reihe',h:'Reihenschaltung: alles hintereinander',p:['Der Strom ist überall gleich. Die Spannung teilt sich auf, die Widerstände addieren sich: R = R1 + R2.','Ein Teil kaputt, alles aus. Wie bei Omas alter Lichterkette.'],cap:'#reihenschaltung #lf2',more:'<p>Am größeren Widerstand fällt die größere Spannung ab. Spannungsteiler: <b>U1 / U2 = R1 / R2</b>.</p>'},
+{id:'q2',k:'quiz',th:'y',h:'Reihe an 12 V: R1 = 4 Ω, R2 = 2 Ω. Welche Spannung liegt an R1?',o:['6 V','8 V','4 V'],a:1,ex:'R = 4 Ω + 2 Ω = 6 Ω, also I = 12 V / 6 Ω = 2 A. U1 = 4 Ω · 2 A = <b>8 V</b>. Bleiben 4 V für R2.',cap:'#quiz #reihenschaltung'},
+{id:'par',k:'info',th:'c',pic:'parallel',tag:'Schaltungen · Parallel',h:'Parallel: jeder Zweig kriegt die volle Spannung',p:['Die Spannung ist an jedem Zweig gleich. Die Ströme addieren sich: I = I1 + I2.','Deine Steckdosen sind parallel. Darum hat jede 230 V und jedes Gerät läuft für sich.'],cap:'#parallelschaltung #lf2',more:'<p><b>1/R = 1/R1 + 1/R2</b>. Für zwei Widerstände: R = (R1 · R2) / (R1 + R2).</p><p>Mehr Geräte parallel = mehr Gesamtstrom = irgendwann fliegt die Sicherung.</p>'},
+{id:'q3',k:'quiz',th:'y',h:'Zwei 100-Ω-Widerstände parallel. Wie groß ist der Gesamtwiderstand?',o:['200 Ω','100 Ω','50 Ω'],a:2,ex:'Zwei gleiche parallel = halber Wert: <b>50 Ω</b>. Parallel ist R immer kleiner als der kleinste Einzelwiderstand.',cap:'#quiz #parallelschaltung'},
+{id:'p',k:'info',th:'n',pic:'pc',tag:'Leistung',h:'Leistung: P = U · I',p:['Leistung P, gemessen in Watt (W), ist das, was ein Gerät wirklich zieht. Ein Gaming-PC unter Last: grob 500 W.','An 230 V: I = 500 W / 230 V ≈ 2,2 A.'],cap:'#leistung #watt #energiebedarf',sp:1,more:'<p>Umgestellt: <b>P = I² · R</b> und <b>P = U² / R</b>.</p><p>Bei Wechselstrom mit Netzteilen oder Motoren kommt der Leistungsfaktor dazu: P = U · I · cos φ. Die Leistung steht auf dem Typenschild.</p>'},
+{id:'cost',k:'cost',th:'c',tag:'Energie und Kosten',h:'Was kostet dein Setup im Jahr?',cap:'#stromkosten #kwh',sp:1,more:'<p>Energie <b>W = P · t</b>. Abgerechnet wird in Kilowattstunden: 1 kWh = 1.000 W eine Stunde lang.</p><p>Beispiel: 450 W · 4 h · 365 Tage = 657 kWh. Der Preis pro kWh steht auf der Stromrechnung; 0,35 € ist nur ein Startwert.</p>'},
+{id:'q4',k:'quiz',th:'y',h:'Steckdosenkreis mit 16 A an 230 V. Wie viele 400-W-PCs passen rechnerisch drauf?',o:['3','9','40'],a:1,ex:'P = 230 V · 16 A = 3.680 W. 3.680 W / 400 W = 9,2, also <b>9 PCs</b>. In echt planst du Reserve ein, z. B. für Monitore.',cap:'#quiz #stromkreis',sp:1},
+{id:'body',k:'bars',th:'n',tag:'Sicherheit',h:'Nicht die Volt sind das Problem, sondern die Milliampere',cap:'#sicherheit #koerperstrom',sp:1,more:'<p>Richtwerte für Wechselstrom 50 Hz, Hand zu Fuß. Wie viel Strom fließt, hängt von Spannung und Körperwiderstand ab. Nasse Hände = viel weniger Widerstand.</p><p>Arbeiten an elektrischen Anlagen nur durch Elektrofachkräfte oder unter deren Leitung und Aufsicht.</p>'},
+{id:'fi',k:'info',th:'c',pic:'fi',tag:'Schutzmaßnahmen',h:'LS schützt die Leitung. FI schützt dich.',p:['Der LS-Schalter (z. B. B16) fliegt bei Überlast oder Kurzschluss, damit das Kabel nicht abfackelt.','Der FI (RCD) vergleicht Hin- und Rückstrom. Fehlen 30 mA, ist er spätestens nach 0,3 s raus, meist viel schneller.'],cap:'#fi #rcd #ls',sp:1,more:'<p>Steckdosen bis 32 A brauchen nach DIN VDE 0100-410 einen FI mit höchstens 30 mA Bemessungsdifferenzstrom.</p><p>Die Prüftaste <b>T</b> regelmäßig drücken, wie der Hersteller es vorgibt.</p>'},
+{id:'q5',k:'quiz',th:'y',h:'Jemand fasst an ein defektes Gehäuse, 30 mA fließen über ihn zur Erde. Wer schaltet ab?',o:['LS-Schalter B16','FI-Schutzschalter 30 mA','Die Feinsicherung im Gerät'],a:1,ex:'Der <b>FI</b> merkt, dass 30 mA nicht zurückkommen, und schaltet ab. Der LS reagiert erst bei Ampere, nicht bei Milliampere.',cap:'#quiz #fi',sp:1},
+{id:'sk',k:'info',th:'n',pic:'sk',tag:'Schutzklassen',h:'Drei Symbole, drei Schutzkonzepte',p:['I: Gehäuse am Schutzleiter (grün-gelb). II: doppelt isoliert, kein Schutzleiter. III: Schutzkleinspannung, max. 50 V AC / 120 V DC.','PC-Netzteil? Meist Schutzklasse I.'],cap:'#schutzklassen #typenschild',sp:1,more:'<p><b>Schutzklasse I</b>: Schutzkontaktstecker, Gehäuse leitend mit dem Schutzleiter verbunden.</p><p><b>Schutzklasse II</b>: Schutzisolierung, oft mit flachem Eurostecker.</p><p><b>Schutzklasse III</b>: Betrieb nur an Schutzkleinspannung (SELV/PELV).</p>'},
+{id:'q6',k:'quiz',th:'y',h:'Laptop-Netzteil mit flachem Eurostecker, Symbol: Quadrat im Quadrat. Welche Schutzklasse?',o:['Schutzklasse I','Schutzklasse II','Schutzklasse III'],a:1,ex:'Doppelt oder verstärkt isoliert, kein Schutzleiter = <b>Schutzklasse II</b>.',cap:'#quiz #schutzklassen',sp:1},
+{id:'rules',k:'order',th:'c',tag:'Arbeitssicherheit',h:'Die 5 Sicherheitsregeln',cap:'#5regeln #vde0105',sp:1,more:'<p>Nach DIN VDE 0105-100. Nach der Arbeit gehst du in umgekehrter Reihenfolge vor.</p><p>Spannungsfreiheit stellst du allpolig mit einem zweipoligen Spannungsprüfer fest, nicht mit dem Phasenprüfer-Schraubendreher.</p>'},
+{id:'sperr',k:'info',th:'n',pic:'stamp',tag:'Prüfung',h:'Warum du das hier nicht skippst',p:['„Anbindung an die Stromversorgung“ ist in AP 2 ein Sperrfach. Schlechter als ausreichend, und die ganze Prüfung ist durch. Egal, wie gut der Rest war.','Fünf Minuten wischen am Tag reichen, um dranzubleiben.'],cap:'#ap2 #sperrfach #itse',sp:1,more:'<p>Inhalte laut ITSEAusbV § 13:</p><ol><li>Stromversorgung planen, Energiebedarf ermitteln</li><li>Installations- und Stromlaufpläne auswerten und erstellen</li><li>Geräte und Betriebsmittel auswählen</li><li>Schutzmaßnahmen festlegen</li><li>Elektrische Prüfungen beschreiben, Mess- und Prüfmittel auswählen</li><li>Mängelbeseitigung festlegen</li><li>Vorschriften, Normen und Regeln anwenden</li></ol>'},
+{id:'q7',k:'quiz',th:'y',h:'Ein Verlängerungskabel hat 0,5 Ω. Es fließen 10 A. Wie viel Spannung geht im Kabel verloren?',o:['0,05 V','5 V','20 V'],a:1,ex:'U = R · I = 0,5 Ω · 10 A = <b>5 V</b>. Die fehlen dann am Gerät und werden im Kabel zu Wärme.',cap:'#quiz #ohm'},
+{id:'q8',k:'quiz',th:'y',h:'Was vergleicht der FI-Schutzschalter?',o:['Die Spannung zwischen L und N','Den Strom, der hin- und zurückfließt','Die Leistung mit dem Nennwert'],a:1,ex:'Der FI misst die <b>Differenz zwischen Hin- und Rückstrom</b>. Fehlt etwas, fließt es irgendwo anders hin, z. B. durch einen Menschen.',cap:'#quiz #fi',sp:1},
+{id:'q9',k:'quiz',th:'y',h:'Du hast freigeschaltet. Was ist die nächste Sicherheitsregel?',o:['Spannungsfreiheit feststellen','Gegen Wiedereinschalten sichern','Erden und kurzschließen'],a:1,ex:'Regel 2: <b>Gegen Wiedereinschalten sichern</b>, z. B. mit Schloss und Schild. Sonst schaltet jemand anderes einfach wieder ein.',cap:'#quiz #5regeln',sp:1},
+{id:'q10',k:'quiz',th:'y',h:'Womit stellst du die Spannungsfreiheit fest?',o:['Phasenprüfer-Schraubendreher','Zweipoliger Spannungsprüfer','Mit dem Handrücken kurz antippen'],a:1,ex:'Nur mit einem <b>zweipoligen Spannungsprüfer</b>, und zwar allpolig. Der Phasenprüfer ist dafür nicht zulässig. Und Antippen: niemals.',cap:'#quiz #5regeln',sp:1},
+{id:'l1',k:'info',th:'n',emo:'⚡',tag:'Leistung · P, S, Q',h:'Drei Leistungen, ein Dreieck',p:['Wirkleistung P in Watt (W) macht die Arbeit. Scheinleistung S in Voltampere (VA) ist U · I und belastet Leitung und Sicherung. Blindleistung Q in var pendelt nur hin und her.','Es gilt P = S · cos φ und S² = P² + Q².'],more:'<p>Bei rein ohmscher Last (Heizlüfter, Wasserkocher) ist cos φ = 1, also P = S. Motoren, Trafos und Netzteile ohne Korrektur haben cos φ unter 1.</p><p>Moderne PC-Netzteile mit aktiver PFC (Power Factor Correction) kommen meist auf über 0,9.</p>'},
+{id:'pcalc',k:'calc',th:'c',tag:'Leistungs-Rechner',h:'Dreh an U, I und cos φ',inputs:[{k:'u',l:'Spannung U',min:12,max:400,s:1,d:230,u:'V'},{k:'i',l:'Strom I',min:0.1,max:16,s:0.1,d:2,u:'A'},{k:'c',l:'cos φ',min:0.5,max:1,s:0.01,d:0.9,u:''}],f:v=>{const S=v.u*v.i,P=S*v.c,Q=Math.sqrt(Math.max(0,S*S-P*P));return ['P = '+fmt(P,0)+' W','S = '+fmt(S,0)+' VA · Q = '+fmt(Q,0)+' var']},more:'<p>P = U · I · cos φ, S = U · I, Q = √(S² − P²).</p>'},
+{id:'l2',k:'info',th:'n',emo:'🌡️',tag:'Wirkungsgrad',h:'Was nicht ankommt, wird Wärme',p:['Wirkungsgrad η = abgegebene Leistung / aufgenommene Leistung. Ein Netzteil mit 500 W rein und 450 W raus hat η = 90 %.','Die 50 W Verlust heizen dein Gehäuse oder den Serverraum und müssen wieder weggekühlt werden.'],more:'<p>Mehrere Stufen hintereinander: Die Wirkungsgrade werden multipliziert. USV mit 95 % und Netzteil mit 90 % ergeben 0,95 · 0,9 ≈ 86 %.</p>'},
+{id:'l3',k:'info',th:'c',emo:'🏷️',tag:'Kennzeichnung',h:'CE und Typenschild lesen',p:['Das CE-Zeichen heißt: Der Hersteller erklärt, dass das Gerät die EU-Richtlinien erfüllt, z. B. Niederspannung und EMV. Es ist kein Prüfsiegel einer unabhängigen Stelle.','Auf dem Typenschild stehen Nennspannung, Nennstrom oder Leistung, Schutzklasse und Hersteller. Das brauchst du für die Planung.'],more:'<p>Prüfzeichen wie VDE oder GS dagegen vergibt eine unabhängige Prüfstelle.</p>'},
+{id:'ql1',k:'quiz',th:'y',h:'Netzteil: 230 V, 2 A, cos φ = 0,8. Wie groß ist die Wirkleistung?',o:['460 W','368 W','288 W'],a:1,ex:'P = U · I · cos φ = 230 V · 2 A · 0,8 = <b>368 W</b>. 460 wären die Voltampere (S).',cap:'#quiz #leistung',sp:1},
+{id:'ql2',k:'quiz',th:'y',h:'Was wird in Voltampere (VA) angegeben?',o:['Wirkleistung','Scheinleistung','Energie'],a:1,ex:'Die <b>Scheinleistung</b> S = U · I. Wirkleistung in W, Energie in kWh.',cap:'#quiz #leistung',sp:1},
+{id:'ql3',k:'quiz',th:'y',h:'Ein Netzteil nimmt 500 W auf und gibt 400 W ab. Wirkungsgrad?',o:['80 %','125 %','20 %'],a:0,ex:'η = 400 W / 500 W = <b>80 %</b>. Über 100 % geht nie.',cap:'#quiz #wirkungsgrad'},
+{id:'ql4',k:'quiz',th:'y',h:'Was bedeutet das CE-Zeichen?',o:['Vom TÜV geprüft','Hersteller erklärt, dass EU-Richtlinien erfüllt sind','Gerät ist besonders sparsam'],a:1,ex:'CE ist eine <b>Erklärung des Herstellers</b>, kein Prüfsiegel einer unabhängigen Stelle.',cap:'#quiz #ce'},
+
+{id:'n1',k:'info',th:'n',emo:'🔤',tag:'Netzsysteme',h:'Was TN-C, TN-S und TT bedeuten',p:['1. Buchstabe: Erdung der Stromquelle. T = direkt geerdet, I = isoliert. 2. Buchstabe: Erdung der Gerätegehäuse. N = über den Neutralleiter, T = über einen eigenen Erder.','Danach: C = N und PE kombiniert als PEN, S = getrennt geführt.'],more:'<p>T von französisch terre (Erde), I von isolé, N von neutre.</p><p>TN-C-S: vorne kombiniert (PEN), ab einem Punkt aufgeteilt in N und PE. Hinter dem Aufteilungspunkt dürfen N und PE nie wieder verbunden werden.</p>'},
+{id:'n2',k:'info',th:'c',emo:'💻',tag:'Netzsysteme · IT',h:'Warum IT-Anlagen TN-S wollen',p:['Im TN-C fließt ein Teil des Betriebsstroms über den PEN und damit auch über alles, was mit ihm verbunden ist: Gehäuse, Kabelschirme, Datenleitungen. Das stört die Datenübertragung.','Darum empfiehlt die Norm (DIN VDE 0100-444) für Gebäude mit IT-Anlagen ein TN-S-System ab dem Hausanschluss.'],more:'<p>Typische Folgen von PEN-Strömen: Brummen, Datenfehler, warme Schirme, Korrosion an Erdungsanlagen.</p>'},
+{id:'n3',k:'info',th:'n',emo:'🏝️',tag:'Netzsysteme',h:'TT und IT kurz erklärt',p:['TT: Das Gebäude hat einen eigenen Erder. Der Fehlerstrom fließt über das Erdreich zurück und ist oft zu klein, um den LS auszulösen. Darum schützt hier meist ein RCD (FI).','IT: Die Stromquelle ist nicht direkt geerdet. Der erste Fehler schaltet nicht ab, eine Isolationsüberwachung meldet ihn. Typisch in OP-Sälen und manchen Industrieanlagen.']},
+{id:'qn1',k:'quiz',th:'y',h:'Wofür steht das S in TN-S?',o:['N und PE werden getrennt geführt','Sicherheitsnetz','Sternpunkt'],a:0,ex:'S = <b>separat</b>: Neutralleiter und Schutzleiter laufen getrennt.',cap:'#quiz #netzsysteme',sp:1},
+{id:'qn2',k:'quiz',th:'y',h:'Welches Netzsystem empfiehlt man für Gebäude mit IT-Anlagen?',o:['TN-C','TN-S','IT'],a:1,ex:'<b>TN-S</b>, weil dann kein Betriebsstrom über Schutzleiter und Schirme fließt.',cap:'#quiz #netzsysteme',sp:1},
+{id:'qn3',k:'quiz',th:'y',h:'In welchem Netz fließt der Fehlerstrom über das Erdreich, sodass meist ein RCD nötig ist?',o:['TT','TN-S','TN-C'],a:0,ex:'Im <b>TT-Netz</b> mit eigenem Erder ist der Fehlerstrom oft zu klein für den LS.',cap:'#quiz #netzsysteme',sp:1},
+{id:'qn4',k:'quiz',th:'y',h:'Was ist ein PEN-Leiter?',o:['Kombinierter Neutral- und Schutzleiter','Ein Leiter nur für Daten','Ein Außenleiter'],a:0,ex:'<b>PEN = PE + N</b> in einem Leiter. Gibt es im TN-C-System.',cap:'#quiz #netzsysteme',sp:1},
+
+{id:'d1',k:'info',th:'n',emo:'🧮',tag:'Leitungen dimensionieren',h:'Ib ≤ In ≤ Iz',p:['Ib: Betriebsstrom, also was die Geräte ziehen. In: Nennstrom der Sicherung. Iz: Strom, den die Leitung dauerhaft aushält.','Ist die Sicherung größer als Iz, wird im Fehlerfall erst das Kabel heiß, bevor die Sicherung auslöst.'],more:'<p>Iz hängt ab von Querschnitt, Material, Verlegeart, Umgebungstemperatur und Häufung mit anderen Leitungen. Die Werte stehen in DIN VDE 0298-4 bzw. im Tabellenbuch.</p><p>Typisch im Wohnbau: 1,5 mm² Cu mit B16, wenn Verlegeart und Häufung das zulassen.</p>'},
+{id:'vdrop',k:'calc',th:'c',tag:'Spannungsfall-Rechner',h:'Wie viel Volt gehen verloren?',inputs:[{k:'l',l:'Länge l',min:1,max:100,s:1,d:30,u:'m'},{k:'i',l:'Strom I',min:1,max:32,s:1,d:16,u:'A'},{k:'a',l:'Querschnitt A',min:0,max:5,s:1,d:0,u:'',f:x=>[1.5,2.5,4,6,10,16][x].toLocaleString('de-DE')+' mm²'}],f:v=>{const A=[1.5,2.5,4,6,10,16][v.a],du=2*v.l*v.i/(56*A),pc=du/230*100;return [fmt(pc,1)+' %','ΔU = '+fmt(du,1)+' V · '+(pc<=3?'passt (≤ 3 %)':'zu viel: größerer Querschnitt!'),pc<=3?'var(--ok)':'var(--bad)']},more:'<p>Wechselstrom, Kupfer, cos φ = 1: ΔU = 2 · l · I / (κ · A) mit κ = 56 m/(Ω·mm²). Die 2 steht da, weil der Strom hin und zurück fließt.</p><p>Grenze im Wohnbau ab Zähler: 3 % (DIN 18015-1).</p>'},
+{id:'d2',k:'info',th:'n',emo:'🧱',tag:'Leitungen · Verlegung',h:'Verlegeart und Häufung zählen',p:['Gleicher Querschnitt, andere Verlegung: In Wärmedämmung oder im Bündel mit vielen anderen Leitungen wird die Wärme schlechter abgeführt. Dann sinkt Iz.','Die Lösung: größerer Querschnitt oder kleinere Sicherung. Darum fragst du immer, wo und wie die Leitung läuft.']},
+{id:'qd1',k:'quiz',th:'y',h:'Welche Bedingung muss für Leitung und Sicherung gelten?',o:['In ≤ Ib ≤ Iz','Ib ≤ In ≤ Iz','Iz ≤ In ≤ Ib'],a:1,ex:'<b>Ib ≤ In ≤ Iz</b>: Betriebsstrom ≤ Sicherung ≤ Belastbarkeit der Leitung.',cap:'#quiz #leitungen',sp:1},
+{id:'qd2',k:'quiz',th:'y',h:'Die Leitung wird doppelt so lang. Was passiert mit dem Spannungsfall?',o:['Er halbiert sich','Er verdoppelt sich','Er bleibt gleich'],a:1,ex:'ΔU wächst proportional zur Länge: <b>doppelt so lang, doppelt so viel</b>.',cap:'#quiz #spannungsfall',sp:1},
+{id:'qd3',k:'quiz',th:'y',h:'Welcher Spannungsfall gilt im Wohnbau ab Zähler als Grenze (DIN 18015-1)?',o:['1 %','3 %','10 %'],a:1,ex:'<b>3 %</b> vom Zähler bis zum Verbraucher.',cap:'#quiz #spannungsfall',sp:1},
+{id:'qd4',k:'quiz',th:'y',h:'Leitung liegt in Wärmedämmung statt frei in der Luft. Was passiert mit Iz?',o:['Iz steigt','Iz sinkt','Iz bleibt gleich'],a:1,ex:'Die Wärme kann schlechter weg, also <b>sinkt Iz</b>.',cap:'#quiz #leitungen',sp:1},
+
+{id:'pl1',k:'info',th:'n',emo:'🗺️',tag:'Pläne',h:'Drei Pläne, drei Jobs',p:['Installationsplan: Grundriss mit Lage von Steckdosen, Schaltern, Leuchten und Verteilern. Für den Einbau.','Übersichtsschaltplan: einpolig, zeigt Stromkreise, Sicherungen und Querschnitte. Stromlaufplan: allpolig, jeder Leiter und jede Klemme. Für die Fehlersuche.']},
+{id:'pl2',k:'info',th:'c',pic:'syms',tag:'Schaltzeichen',h:'Die Zeichen, die immer kommen',p:['Oben: Steckdose, Schalter, Leuchte. Unten: Sicherung, Erde, Schutzleiteranschluss.']},
+{id:'pl3',k:'info',th:'n',emo:'🎨',tag:'Aderfarben',h:'Grün-gelb ist heilig',p:['Schutzleiter PE: grün-gelb, und nur dafür. Neutralleiter N: blau. Außenleiter L1, L2, L3: braun, schwarz, grau.','Grün-gelb als Außenleiter entdeckt? Sofort melden, das ist lebensgefährlich.']},
+{id:'pl4',k:'info',th:'c',emo:'🔎',tag:'Kennzeichnung',h:'-F1, -Q1, NYM-J 3x1,5',p:['Betriebsmittel haben Kennbuchstaben: -F1 für eine Sicherung (Schutz), -Q1 für einen Leistungsschalter, -X1 für eine Klemmleiste.','Am Leitungsstrich steht der Typ, z. B. NYM-J 3x1,5: Mantelleitung, J = mit grün-gelber Ader, 3 Adern à 1,5 mm².']},
+{id:'qp1',k:'quiz',th:'y',h:'Welcher Plan zeigt jeden einzelnen Leiter und jede Klemme?',o:['Installationsplan','Übersichtsschaltplan','Stromlaufplan'],a:2,ex:'Der <b>Stromlaufplan</b> ist allpolig und damit der Plan für die Fehlersuche.',cap:'#quiz #plaene',sp:1},
+{id:'qp2',k:'quiz',th:'y',h:'Welche Farbe hat der Neutralleiter?',o:['Blau','Schwarz','Grün-gelb'],a:0,ex:'N ist <b>blau</b>. Grün-gelb ist ausschließlich der Schutzleiter.',cap:'#quiz #aderfarben',sp:1},
+{id:'qp3',k:'quiz',th:'y',h:'Was bedeutet NYM-J 3x1,5?',o:['3 Adern à 1,5 mm², eine davon grün-gelb','1,5 m Leitung mit 3 Steckern','Ein Querschnitt von 3 mm²'],a:0,ex:'<b>3 Adern mit je 1,5 mm²</b>, J = mit Schutzleiter (grün-gelb).',cap:'#quiz #plaene',sp:1},
+{id:'qp4',k:'quiz',th:'y',h:'Ein Kreis mit einem X darin. Welches Schaltzeichen ist das?',o:['Steckdose','Leuchte','Sicherung'],a:1,ex:'Kreis mit Kreuz = <b>Leuchte</b>.',cap:'#quiz #schaltzeichen',sp:1},
+
+{id:'v1',k:'info',th:'n',emo:'🧰',tag:'Prüfen',h:'Wann und wer prüft?',p:['Geprüft wird nach jeder Reparatur oder Änderung und als Wiederholungsprüfung in festen Abständen. Die Fristen legt der Betrieb per Gefährdungsbeurteilung fest (DGUV Vorschrift 3).','Prüfen darf eine Elektrofachkraft. Mit geeigneten Messgeräten auch eine elektrotechnisch unterwiesene Person unter Leitung und Aufsicht einer Fachkraft.']},
+{id:'vseq',k:'seq',th:'c',tag:'Prüfablauf',h:'Bring die Prüfung in die richtige Reihenfolge',items:['Sichtprüfung','Schutzleiterwiderstand messen','Isolationswiderstand messen','Schutzleiter- oder Berührungsstrom messen','Funktionsprüfung','Dokumentieren'],shuf:[3,0,5,2,4,1],more:'<p>Reihenfolge nach DIN VDE 0701-0702: Sichtprüfung, Schutzleiter, Isolation, Ableit- bzw. Berührungsstrom, Funktion, Dokumentation.</p>'},
+{id:'v2',k:'info',th:'n',emo:'📊',tag:'Grenzwerte (Auszug)',h:'Die Zahlen für die Prüfung',p:['Schutzleiterwiderstand: max. 0,3 Ω bis 5 m Leitung, je weitere 7,5 m +0,1 Ω, höchstens 1 Ω. Isolationswiderstand: SK I min. 1 MΩ, SK II min. 2 MΩ, mit Heizelementen min. 0,3 MΩ.','Schutzleiterstrom max. 3,5 mA, Berührungsstrom max. 0,5 mA.'],more:'<p>IT-Geräte misst du oft nicht mit der Isolationsmessung (500 V DC), weil Überspannungsschutz und Elektronik das Ergebnis verfälschen oder Schaden nehmen können. Dann prüfst du über Schutzleiter- bzw. Ableitstrom.</p><p>Werte immer mit dem aktuellen Tabellenbuch bzw. der Norm gegenchecken.</p>'},
+{id:'qv1',k:'quiz',th:'y',h:'Was kommt bei der Geräteprüfung immer zuerst?',o:['Isolationsmessung','Sichtprüfung','Funktionsprüfung'],a:1,ex:'Erst die <b>Sichtprüfung</b>. Kaputtes Kabel? Dann wird gar nicht erst gemessen.',cap:'#quiz #vde0701',sp:1},
+{id:'qv2',k:'quiz',th:'y',h:'Grenzwert für den Schutzleiterwiderstand bei 3 m Anschlussleitung?',o:['0,3 Ω','1 MΩ','3,5 mA'],a:0,ex:'Bis 5 m Leitung: <b>max. 0,3 Ω</b>.',cap:'#quiz #vde0701',sp:1},
+{id:'qv3',k:'quiz',th:'y',h:'SK-I-Gerät ohne Heizelement, gemessener Isolationswiderstand 0,5 MΩ. Ergebnis?',o:['Bestanden','Durchgefallen','Bei SK I egal'],a:1,ex:'SK I braucht <b>mindestens 1 MΩ</b>. 0,5 MΩ ist durchgefallen.',cap:'#quiz #vde0701',sp:1},
+{id:'qv4',k:'quiz',th:'y',h:'Wie hoch darf der Berührungsstrom höchstens sein?',o:['0,5 mA','3,5 mA','30 mA'],a:0,ex:'<b>0,5 mA</b>. 3,5 mA ist der Grenzwert für den Schutzleiterstrom.',cap:'#quiz #vde0701',sp:1},
+
+{id:'u1',k:'info',th:'n',emo:'🔋',tag:'USV-Typen',h:'Offline, Line-Interactive, Online',p:['VFD (Offline/Standby): Die Last hängt am Netz. Bei Ausfall schaltet die USV in wenigen Millisekunden auf Batterie um. Günstig, für Einzel-PCs.','VI (Line-Interactive): regelt zusätzlich Über- und Unterspannung. VFI (Online, Doppelwandler): Die Last hängt immer am Wechselrichter, keine Umschaltzeit. Für Server.'],more:'<p>Die Klassen stehen in IEC 62040-3. VFI = voltage and frequency independent, die Ausgangsspannung ist also unabhängig von Netzspannung und Netzfrequenz.</p><p>Nachteil Online-USV: Dauerbetrieb des Wechselrichters kostet Wirkungsgrad und erzeugt Wärme.</p>'},
+{id:'usvcalc',k:'calc',th:'c',tag:'USV-Rechner',h:'Wie groß muss die USV sein?',inputs:[{k:'p',l:'Last (Wirkleistung)',min:100,max:6000,s:50,d:1800,u:'W'},{k:'c',l:'cos φ / Leistungsfaktor',min:0.6,max:1,s:0.01,d:0.9,u:''},{k:'r',l:'Reserve',min:0,max:50,s:5,d:25,u:'%'}],f:v=>{const s=v.p/v.c,t=s*(1+v.r/100);return [fmt(Math.ceil(t/100)*100,0)+' VA','ohne Reserve: '+fmt(Math.round(s),0)+' VA · S = P / cos φ']},more:'<p>Achte auf beide Angaben der USV: VA und W. Die Last darf keine der beiden überschreiten.</p>'},
+{id:'u2',k:'info',th:'n',emo:'🔁',tag:'Gesicherte Versorgung',h:'Redundanz und Notstrom',p:['Redundanz: Wichtige Server haben zwei Netzteile an zwei getrennten Stromkreisen bzw. USVs. Fällt eins aus, läuft das andere weiter.','Für lange Ausfälle übernimmt ein Notstromaggregat. Die USV überbrückt die Zeit, bis es läuft.']},
+{id:'u3',k:'info',th:'c',emo:'📡',tag:'EMV',h:'Elektromagnetische Verträglichkeit',p:['Geräte dürfen andere nicht stören und müssen selbst störfest sein.','In der Praxis: Strom- und Datenleitungen getrennt führen, sauberer Potentialausgleich, TN-S, Schirme richtig auflegen.']},
+{id:'qu1',k:'quiz',th:'y',h:'Welche USV hat keine Umschaltzeit?',o:['VFD (Offline)','VI (Line-Interactive)','VFI (Online)'],a:2,ex:'Bei der <b>Online-USV (VFI)</b> hängt die Last immer am Wechselrichter.',cap:'#quiz #usv',sp:1},
+{id:'qu2',k:'quiz',th:'y',h:'Last 900 W, cos φ 0,9. Wie viel VA braucht die USV mindestens?',o:['810 VA','1.000 VA','900 VA'],a:1,ex:'S = P / cos φ = 900 W / 0,9 = <b>1.000 VA</b>. Plus Reserve.',cap:'#quiz #usv',sp:1},
+{id:'qu3',k:'quiz',th:'y',h:'Was bedeutet Redundanz?',o:['Ein Gerät, das alles allein macht','Doppelte Auslegung, damit ein Ausfall nichts stoppt','Energie sparen'],a:1,ex:'<b>Redundanz</b>: Ein Teil fällt aus, ein zweites übernimmt.',cap:'#quiz #redundanz',sp:1},
+
+{id:'h1',k:'info',th:'n',emo:'✋',tag:'Erste Hilfe',h:'Eigenschutz zuerst',p:['Fass niemanden an, der noch unter Spannung steht. Erst abschalten: Sicherung, Not-Aus, Stecker ziehen.','Geht das nicht sofort, trennst du die Person mit einem trockenen, nicht leitenden Gegenstand von der Stromquelle. Bei Hochspannung: Abstand halten und Fachleute rufen.']},
+{id:'hseq',k:'seq',th:'c',tag:'Rettungskette',h:'Was kommt zuerst?',items:['Strom abschalten','Notruf 112','Ansprechen und Atmung prüfen','Wiederbeleben (30:2) und AED','Ärztlich untersuchen lassen'],shuf:[2,4,0,3,1]},
+{id:'h2',k:'info',th:'n',emo:'🏥',tag:'Nach dem Unfall',h:'Warum immer zum Arzt?',p:['Strom kann Herzrhythmusstörungen auslösen, auch Stunden später. Dazu kommen innere Verbrennungen, die man außen kaum sieht.','Jeder Stromunfall wird dem Vorgesetzten gemeldet und ins Verbandbuch eingetragen.']},
+{id:'qh1',k:'quiz',th:'y',h:'Ein Kollege hängt an 230 V. Was machst du zuerst?',o:['Ihn wegziehen','Strom abschalten','112 anrufen'],a:1,ex:'Zuerst <b>Strom abschalten</b>, sonst wirst du selbst zum Opfer.',cap:'#quiz #erstehilfe'},
+{id:'qh2',k:'quiz',th:'y',h:'Wiederbelebung bei Erwachsenen: Welches Verhältnis?',o:['15:2','30:2','5:1'],a:1,ex:'<b>30 Herzdruckmassagen, 2 Beatmungen</b>, bis Hilfe oder ein AED da ist.',cap:'#quiz #erstehilfe'},
+{id:'qh3',k:'quiz',th:'y',h:'Nach einem Stromschlag fühlt sich der Kollege fit. Was jetzt?',o:['Weiterarbeiten','Trotzdem zum Arzt','Kurz Pause, dann weiter'],a:1,ex:'<b>Immer zum Arzt</b>: Herzrhythmusstörungen können später auftreten.',cap:'#quiz #erstehilfe'},
+{id:'a1',k:'info',th:'n',emo:'📜',tag:'LF 1 · Ausbildung',h:'Was im Ausbildungsvertrag steht',p:['Das Berufsbildungsgesetz (BBiG) regelt deine Ausbildung. Im Vertrag stehen u. a. Beginn und Dauer, Probezeit, Vergütung, Urlaub und tägliche Arbeitszeit.','Wer unter 18 ist, für den gilt zusätzlich das Jugendarbeitsschutzgesetz (JArbSchG), z. B. mit strengeren Pausen- und Arbeitszeitregeln.'],more:'<p>Rechte des Azubis u. a.: Vergütung (§ 17 BBiG), Freistellung für Berufsschule und Prüfungen (§ 15), kostenlose Ausbildungsmittel (§ 14). Pflichten u. a.: Lernpflicht, Weisungen befolgen, Berichtsheft führen, Betriebsgeheimnisse wahren (§ 13).</p>'},
+{id:'a2',k:'info',th:'c',emo:'🏢',tag:'LF 1 · Unternehmen',h:'GmbH, AG, e. K.?',p:['Die Rechtsform sagt, wer haftet. Einzelunternehmer (e. K.) haften mit dem Privatvermögen. Bei GmbH und AG haftet nur das Gesellschaftsvermögen.','GmbH: mindestens 25.000 € Stammkapital. AG: mindestens 50.000 € Grundkapital.']},
+{id:'a3',k:'info',th:'n',emo:'🗣️',tag:'LF 1 · Mitbestimmung',h:'Betriebsrat und JAV',p:['Der Betriebsrat vertritt die Beschäftigten gegenüber dem Arbeitgeber. Die Jugend- und Auszubildendenvertretung (JAV) kümmert sich speziell um Azubis und Beschäftigte unter 18.','Probleme in der Ausbildung? Erst Ausbilder, dann JAV oder Betriebsrat, und die IHK hat eine Ausbildungsberatung.']},
+{id:'qa1',k:'quiz',th:'y',h:'Wie lange darf die Probezeit in der Ausbildung höchstens dauern?',o:['2 Wochen','4 Monate','12 Monate'],a:1,ex:'Mindestens 1, <b>höchstens 4 Monate</b> (§ 20 BBiG).',cap:'#quiz #lf1'},
+{id:'qa2',k:'quiz',th:'y',h:'Was gehört zu deinen Pflichten als Azubi?',o:['Berichtsheft führen','Ausbildungsmittel selbst kaufen','Berufsschule nacharbeiten'],a:0,ex:'Der Ausbildungsnachweis (<b>Berichtsheft</b>) ist Pflicht und Voraussetzung für die Prüfung. Ausbildungsmittel stellt der Betrieb.',cap:'#quiz #lf1'},
+{id:'qa3',k:'quiz',th:'y',h:'Bei welcher Rechtsform haftet der Inhaber mit seinem Privatvermögen?',o:['GmbH','AG','Eingetragener Kaufmann (e. K.)'],a:2,ex:'Der <b>e. K.</b> haftet unbeschränkt, auch privat.',cap:'#quiz #lf1'},
+
+{id:'ip1',k:'info',th:'n',emo:'🌐',tag:'LF 3 · IPv4',h:'Netzanteil und Hostanteil',p:['Eine IPv4-Adresse hat 32 Bit, geschrieben als vier Zahlen von 0 bis 255. Die Präfixlänge (/24) oder Subnetzmaske (255.255.255.0) sagt, wie viele Bit zum Netz gehören.','Hosts pro Netz: 2^(Hostbits) − 2. Die erste Adresse ist die Netzadresse, die letzte der Broadcast.'],more:'<p>Private Bereiche (RFC 1918): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Die sind im Internet nicht geroutet.</p>'},
+{id:'subcalc',k:'calc',th:'c',tag:'Subnetz-Rechner',h:'Wie viele Geräte passen ins Netz?',inputs:[{k:'p',l:'Präfix',min:16,max:30,s:1,d:24,u:'',f:x=>'/'+x}],f:v=>{const hb=32-v.p,h=Math.pow(2,hb)-2,m=[];let b=v.p;for(let i=0;i<4;i++){const n=Math.min(8,Math.max(0,b));m.push(256-Math.pow(2,8-n));b-=8}return [fmt(h,0)+' Hosts','Maske '+m.join('.')+' · '+hb+' Hostbits · 2^'+hb+' − 2']},more:'<p>Beispiel /26: 6 Hostbits, 2⁶ = 64 Adressen, minus Netz- und Broadcastadresse = 62 nutzbare.</p>'},
+{id:'ip2',k:'info',th:'n',emo:'📖',tag:'LF 3 · Dienste',h:'MAC, DHCP, DNS, Gateway',p:['MAC-Adresse: 48 Bit, fest in der Netzwerkkarte. DHCP verteilt IP-Adresse, Maske, Gateway und DNS-Server automatisch.','DNS übersetzt Namen in IP-Adressen. Das Standard-Gateway ist der Router, über den Pakete in andere Netze gehen.']},
+{id:'qi1',k:'quiz',th:'y',h:'Wie viele nutzbare Hostadressen hat ein /24-Netz?',o:['256','254','255'],a:1,ex:'2⁸ − 2 = <b>254</b>. Netzadresse und Broadcast fallen weg.',cap:'#quiz #lf3'},
+{id:'qi2',k:'quiz',th:'y',h:'Welcher Dienst vergibt IP-Adressen automatisch?',o:['DNS','DHCP','ARP'],a:1,ex:'<b>DHCP</b>. DNS löst Namen auf, ARP findet zur IP die MAC-Adresse.',cap:'#quiz #lf3'},
+{id:'qi3',k:'quiz',th:'y',h:'Welche Subnetzmaske gehört zu /26?',o:['255.255.255.0','255.255.255.192','255.255.255.224'],a:1,ex:'26 Bit Netz: 24 + 2 Bit im letzten Block = 128 + 64 = <b>192</b>.',cap:'#quiz #lf3'},
+{id:'qi4',k:'quiz',th:'y',h:'Welche Adresse ist privat (nicht im Internet geroutet)?',o:['8.8.8.8','192.168.10.5','141.1.1.1'],a:1,ex:'<b>192.168.0.0/16</b> ist ein privater Bereich nach RFC 1918.',cap:'#quiz #lf3'},
+
+{id:'sb1',k:'info',th:'n',emo:'🔐',tag:'LF 4 · Schutzziele',h:'Vertraulichkeit, Integrität, Verfügbarkeit',p:['Vertraulichkeit: Nur Befugte haben Zugriff. Integrität: Daten sind vollständig und unverändert. Verfügbarkeit: Systeme und Daten sind nutzbar, wenn man sie braucht.','Englisch: Confidentiality, Integrity, Availability, kurz CIA.']},
+{id:'sb2',k:'info',th:'c',emo:'📋',tag:'LF 4 · BSI IT-Grundschutz',h:'So läuft die Schutzbedarfsfeststellung',p:['Nach BSI-Standard 200-2: Geschäftsprozesse und Informationen erfassen, für jedes Schutzziel mögliche Schäden bewerten, dann die Kategorie normal, hoch oder sehr hoch festlegen.','Systeme erben den Schutzbedarf der Daten, die auf ihnen liegen (Maximumprinzip).'],more:'<p>Typische Schadensszenarien: Verstoß gegen Gesetze, Beeinträchtigung der Aufgabenerfüllung, finanzielle Auswirkungen, Imageschaden, Gefahr für Leib und Leben.</p>'},
+{id:'sb3',k:'info',th:'n',emo:'🇪🇺',tag:'LF 4 · Datenschutz',h:'DSGVO in einem Satz',p:['Personenbezogene Daten (Name, E-Mail, IP-Adresse, Gehalt) dürfen nur verarbeitet werden, wenn es eine Rechtsgrundlage gibt, z. B. Vertrag oder Einwilligung.','Datensicherheit (Technik) schützt die Daten, Datenschutz schützt die Menschen dahinter.']},
+{id:'qs1',k:'quiz',th:'y',h:'Jemand ändert unbemerkt Beträge in einer Rechnungsdatei. Welches Schutzziel ist verletzt?',o:['Vertraulichkeit','Integrität','Verfügbarkeit'],a:1,ex:'Verfälschte Daten = <b>Integrität</b> verletzt.',cap:'#quiz #lf4'},
+{id:'qs2',k:'quiz',th:'y',h:'Welche Schutzbedarfskategorien nutzt das BSI?',o:['niedrig, mittel, hoch','normal, hoch, sehr hoch','grün, gelb, rot'],a:1,ex:'<b>normal, hoch, sehr hoch</b> (BSI-Standard 200-2).',cap:'#quiz #lf4'},
+{id:'qs3',k:'quiz',th:'y',h:'Der Server fällt einen Tag aus, niemand kommt an die Daten. Welches Schutzziel?',o:['Verfügbarkeit','Vertraulichkeit','Integrität'],a:0,ex:'Daten nicht nutzbar = <b>Verfügbarkeit</b>.',cap:'#quiz #lf4'},
+
+{id:'db1',k:'info',th:'n',emo:'🔑',tag:'LF 5 · Datenbanken',h:'Primärschlüssel, Fremdschlüssel',p:['Eine relationale Datenbank speichert Daten in Tabellen. Der Primärschlüssel (z. B. kunden_id) macht jede Zeile eindeutig.','Ein Fremdschlüssel in einer anderen Tabelle (z. B. bestellungen.kunden_id) verweist darauf und verbindet so die Tabellen.'],more:'<p>Normalisierung (1. bis 3. Normalform) vermeidet Redundanz: Jede Information steht nur an einer Stelle, Änderungen sind dadurch konsistent.</p>'},
+{id:'db2',k:'info',th:'c',emo:'💬',tag:'LF 5 · SQL',h:'Die vier Grundbefehle',p:['SELECT liest, INSERT fügt ein, UPDATE ändert, DELETE löscht. Mit WHERE filterst du, mit ORDER BY sortierst du.','Wichtig: UPDATE und DELETE ohne WHERE treffen die ganze Tabelle.'],more:'<p>Beispiel: SELECT name, ort FROM kunden WHERE ort = \'Lübeck\' ORDER BY name;</p><p>Tabellen verbinden: SELECT * FROM bestellungen JOIN kunden ON bestellungen.kunden_id = kunden.kunden_id;</p>'},
+{id:'qb1',k:'quiz',th:'y',h:'Was macht ein Primärschlüssel?',o:['Verschlüsselt die Tabelle','Macht jede Zeile eindeutig','Sortiert die Daten'],a:1,ex:'Er <b>identifiziert jede Zeile eindeutig</b>.',cap:'#quiz #lf5'},
+{id:'qb2',k:'quiz',th:'y',h:'Welcher Befehl liest Daten aus einer Tabelle?',o:['SELECT','INSERT','UPDATE'],a:0,ex:'<b>SELECT</b> liest, INSERT fügt ein, UPDATE ändert.',cap:'#quiz #lf5'},
+{id:'qb3',k:'quiz',th:'y',h:'Was passiert bei DELETE FROM kunden; ohne WHERE?',o:['Nichts','Die erste Zeile wird gelöscht','Alle Zeilen werden gelöscht'],a:2,ex:'Ohne WHERE trifft es <b>alle Zeilen</b>. Darum immer erst mit SELECT testen.',cap:'#quiz #lf5'},
+
+{id:'sv1',k:'info',th:'n',emo:'🎫',tag:'LF 6 · Service',h:'Ein gutes Ticket',p:['Wer meldet, was genau passiert, seit wann, welches Gerät, was wurde schon versucht, wie dringend? Ohne diese Infos fängst du jedes Mal bei null an.','Priorität = Auswirkung (wie viele sind betroffen) × Dringlichkeit (wie schnell muss es gehen).']},
+{id:'sv2',k:'info',th:'c',emo:'🪜',tag:'LF 6 · Support-Level',h:'1st, 2nd, 3rd Level',p:['1st Level: Service Desk, nimmt auf und löst Standardfälle. 2nd Level: Spezialisten für schwierigere Fälle. 3rd Level: Hersteller oder Entwicklung.','Ein SLA (Service Level Agreement) legt fest, wie schnell reagiert und gelöst werden muss.'],more:'<p>Nach ITIL: Incident = ungeplante Unterbrechung, schnell beheben. Problem = Ursache eines oder mehrerer Incidents, dauerhaft beseitigen.</p>'},
+{id:'qv5',k:'quiz',th:'y',h:'Wie ergibt sich die Priorität eines Tickets?',o:['Aus der Uhrzeit','Aus Auswirkung und Dringlichkeit','Aus dem Namen des Kunden'],a:1,ex:'Priorität = <b>Auswirkung × Dringlichkeit</b>.',cap:'#quiz #lf6'},
+{id:'qv6',k:'quiz',th:'y',h:'Derselbe Druckerfehler taucht zum zehnten Mal auf. Was ist jetzt dran?',o:['Wieder neu starten','Problem-Management: Ursache suchen','Ticket schließen'],a:1,ex:'Wiederkehrende Incidents → <b>Problem</b> analysieren und Ursache beseitigen.',cap:'#quiz #lf6'},
+{id:'qv7',k:'quiz',th:'y',h:'Was regelt ein SLA?',o:['Die Farbe der Tickets','Vereinbarte Reaktions- und Lösungszeiten','Die Hardware-Preise'],a:1,ex:'Ein <b>Service Level Agreement</b> legt fest, wie schnell reagiert und gelöst wird.',cap:'#quiz #lf6'},
+
+{id:'cp1',k:'info',th:'n',emo:'🤖',tag:'LF 7 · CPS',h:'Sensor, Steuerung, Aktor',p:['Ein cyber-physisches System verbindet IT mit der echten Welt: Sensoren messen (Temperatur, Licht, Bewegung), eine Steuerung entscheidet, Aktoren handeln (Motor, Relais, Ventil).','Oft hängen die Geräte im Netz (IoT) und schicken Messwerte z. B. per MQTT an einen Server.']},
+{id:'cp2',k:'info',th:'c',emo:'📶',tag:'LF 7 · Signale',h:'0–10 V, 4–20 mA, digital',p:['Analoge Signale: 0–10 V oder 4–20 mA. Beim 4–20-mA-Signal bedeutet 0 mA einen Fehler, z. B. Kabelbruch (Live Zero).','Digitale Signale kennen nur 0 und 1, z. B. Taster oder Endschalter.']},
+{id:'cp3',k:'info',th:'n',emo:'🔋',tag:'LF 7 · Energie',h:'Energiebedarf validieren',p:['Messen statt schätzen: Strom und Spannung messen, P = U · I rechnen, alle Verbraucher addieren und Reserve einplanen.','Bei Batterie-Sensoren zählt auch die Zeit: Kapazität in mAh / mittlerer Strom in mA = Laufzeit in Stunden.']},
+{id:'qc1',k:'quiz',th:'y',h:'Was ist ein Aktor?',o:['Ein Bauteil, das misst','Ein Bauteil, das etwas bewegt oder schaltet','Ein Netzwerkprotokoll'],a:1,ex:'<b>Aktoren</b> handeln: Motor, Relais, Ventil. Sensoren messen.',cap:'#quiz #lf7'},
+{id:'qc2',k:'quiz',th:'y',h:'Ein 4–20-mA-Sensor liefert 0 mA. Was ist wahrscheinlich?',o:['Messwert ist 0 %','Kabelbruch oder Fehler','Alles optimal'],a:1,ex:'0 % wären 4 mA. <b>0 mA heißt Fehler</b>, z. B. Kabelbruch.',cap:'#quiz #lf7'},
+{id:'qc3',k:'quiz',th:'y',h:'Sensor an 24 V zieht 20 mA. Leistung?',o:['0,48 W','480 W','4,8 W'],a:0,ex:'P = 24 V · 0,02 A = <b>0,48 W</b>.',cap:'#quiz #lf7'},
+
+{id:'df1',k:'info',th:'n',emo:'🧩',tag:'LF 8 · Formate',h:'CSV, XML, JSON',p:['CSV: einfache Tabelle als Text, Werte mit Trennzeichen. XML: verschachtelte Daten in Tags, streng prüfbar. JSON: Schlüssel-Wert-Paare und Listen, kompakt, Standard bei Web-APIs.','Beispiel JSON: {"name": "Lena", "ort": "Lübeck"}'] },
+{id:'df2',k:'info',th:'c',emo:'🔌',tag:'LF 8 · APIs',h:'REST in 20 Sekunden',p:['REST-APIs nutzen HTTP-Methoden: GET lesen, POST anlegen, PUT/PATCH ändern, DELETE löschen.','Statuscodes: 2xx Erfolg, 4xx Fehler beim Client (404 nicht gefunden, 401 nicht angemeldet), 5xx Fehler beim Server.']},
+{id:'qf1',k:'quiz',th:'y',h:'Welches Format ist Standard bei Web-APIs?',o:['JSON','DOCX','BMP'],a:0,ex:'<b>JSON</b>: leicht, gut lesbar, überall unterstützt.',cap:'#quiz #lf8'},
+{id:'qf2',k:'quiz',th:'y',h:'Was bedeutet HTTP-Statuscode 404?',o:['Alles OK','Nicht gefunden','Serverfehler'],a:1,ex:'<b>404 Not Found</b>. 200 = OK, 500 = Serverfehler.',cap:'#quiz #lf8'},
+{id:'qf3',k:'quiz',th:'y',h:'Mit welcher HTTP-Methode legst du einen neuen Datensatz an?',o:['GET','POST','DELETE'],a:1,ex:'<b>POST</b> legt an, GET liest, DELETE löscht.',cap:'#quiz #lf8'},
+
+{id:'nw1',k:'info',th:'n',emo:'🔀',tag:'LF 9 · VLAN',h:'Ein Switch, mehrere Netze',p:['VLANs trennen ein physisches Netz logisch, z. B. Verwaltung, Produktion, Gäste. Access-Ports gehören zu einem VLAN, Trunk-Ports tragen mehrere VLANs mit Tag (IEEE 802.1Q).','Zwischen VLANs vermittelt ein Router oder Layer-3-Switch, oft mit Firewall-Regeln.']},
+{id:'nw2',k:'info',th:'c',emo:'🔌',tag:'LF 9 · Verkabelung',h:'Kupfer, Glasfaser, PoE',p:['Kupfer (Twisted Pair): max. 100 m pro Strecke, Cat 6A schafft 10 Gbit/s. Glasfaser: lange Strecken, unempfindlich gegen elektromagnetische Störungen.','PoE versorgt Access Points, Telefone und Kameras über das Datenkabel. Plane das Strombudget des Switches mit ein.']},
+{id:'nw3',k:'info',th:'n',emo:'6️⃣',tag:'LF 9 · IPv6',h:'IPv6 kurz',p:['128 Bit, hexadezimal geschrieben, z. B. 2001:db8::1. Führende Nullen und ein Block aus Nullen dürfen gekürzt werden (::).','Kein Broadcast mehr, Geräte können sich per SLAAC selbst eine Adresse geben.']},
+{id:'qw1',k:'quiz',th:'y',h:'Was braucht man, damit zwei VLANs miteinander kommunizieren?',o:['Einen Hub','Einen Router oder Layer-3-Switch','Ein längeres Kabel'],a:1,ex:'Zwischen VLANs muss <b>geroutet</b> werden.',cap:'#quiz #lf9'},
+{id:'qw2',k:'quiz',th:'y',h:'Wie lang darf eine Twisted-Pair-Strecke höchstens sein?',o:['10 m','100 m','1.000 m'],a:1,ex:'<b>100 m</b> (90 m fest verlegt + Patchkabel).',cap:'#quiz #lf9'},
+{id:'qw3',k:'quiz',th:'y',h:'Wie viele Bit hat eine IPv6-Adresse?',o:['32','64','128'],a:2,ex:'<b>128 Bit</b>. IPv4 hat 32.',cap:'#quiz #lf9'},
+
+{id:'bk1',k:'info',th:'n',emo:'💾',tag:'LF 11 · Backup',h:'Voll, inkrementell, differenziell',p:['Vollbackup: alles. Inkrementell: nur Änderungen seit dem letzten Backup (egal welches). Differenziell: alle Änderungen seit dem letzten Vollbackup.','Wiederherstellen: Bei inkrementell brauchst du das Vollbackup plus alle Inkremente, bei differenziell nur Voll plus das letzte Differenzielle.']},
+{id:'bk2',k:'info',th:'c',emo:'🛡️',tag:'LF 11 · Betrieb',h:'Monitoring, Patches, Rechte',p:['Monitoring überwacht Auslastung, Temperatur, Dienste und Logs und meldet Probleme früh. Patches schließen Sicherheitslücken, darum regelmäßig und geplant einspielen.','Benutzer bekommen nur die Rechte, die sie wirklich brauchen (Least Privilege).']},
+{id:'qk1',k:'quiz',th:'y',h:'Was besagt die 3-2-1-Regel?',o:['3 Server, 2 Switches, 1 Router','3 Kopien, 2 Medien, 1 außer Haus','3 Tage, 2 Wochen, 1 Monat'],a:1,ex:'<b>3 Kopien, 2 verschiedene Medien, 1 Kopie extern.</b>',cap:'#quiz #lf11'},
+{id:'qk2',k:'quiz',th:'y',h:'Welches Backup sichert alle Änderungen seit dem letzten Vollbackup?',o:['Inkrementell','Differenziell','Spiegelung'],a:1,ex:'<b>Differenziell</b>: immer bezogen auf das letzte Vollbackup.',cap:'#quiz #lf11'},
+{id:'qk3',k:'quiz',th:'y',h:'Warum testet man die Wiederherstellung?',o:['Weil es Spaß macht','Um sicherzugehen, dass das Backup im Ernstfall funktioniert','Damit das Backup schneller wird'],a:1,ex:'Ein Backup ist nur so gut wie der <b>erfolgreiche Restore</b>.',cap:'#quiz #lf11'},
+
+{id:'ih1',k:'info',th:'n',emo:'🔧',tag:'LF 12 · DIN 31051',h:'Die vier Grundmaßnahmen',p:['Wartung: Abnutzung verzögern (reinigen, schmieren, Filter tauschen). Inspektion: Ist-Zustand feststellen und bewerten. Instandsetzung: Soll-Zustand wiederherstellen.','Verbesserung: Schwachstellen beseitigen, damit der Fehler nicht wiederkommt.']},
+{id:'ihseq',k:'seq',th:'c',tag:'LF 12 · Störungsbehebung',h:'Bring die Fehlersuche in Reihenfolge',items:['Störung aufnehmen','Fehler eingrenzen','Ursache beheben','Prüfen (z. B. nach VDE 0701-0702)','Dokumentieren und übergeben'],shuf:[2,4,0,3,1]},
+{id:'ih2',k:'info',th:'n',emo:'📅',tag:'LF 12 · Strategie',h:'Reaktiv, präventiv, vorausschauend',p:['Reaktiv: reparieren, wenn es kaputt ist. Präventiv: nach festen Intervallen warten (z. B. USV-Batterien tauschen). Vorausschauend (predictive): nach Zustand, z. B. wenn SMART-Werte der Festplatte schlechter werden.','Für kritische Systeme lohnt sich präventiv oder vorausschauend.']},
+{id:'qm1',k:'quiz',th:'y',h:'Lüfter reinigen, Filter tauschen: Welche Maßnahme nach DIN 31051?',o:['Inspektion','Wartung','Verbesserung'],a:1,ex:'<b>Wartung</b> verzögert den Abbau des Abnutzungsvorrats.',cap:'#quiz #lf12'},
+{id:'qm2',k:'quiz',th:'y',h:'Was kommt nach jeder Instandsetzung an einem elektrischen Gerät?',o:['Sofort ausliefern','Prüfen und dokumentieren','Garantie verlängern'],a:1,ex:'Nach der Reparatur: <b>Prüfen (VDE 0701-0702) und dokumentieren</b>.',cap:'#quiz #lf12'},
+{id:'qm3',k:'quiz',th:'y',h:'Festplatten werden getauscht, sobald ihre SMART-Werte schlechter werden. Welche Strategie?',o:['Reaktiv','Vorausschauend (zustandsorientiert)','Gar keine'],a:1,ex:'Nach Zustand = <b>vorausschauend</b>.',cap:'#quiz #lf12'},
+{id:'rp1',k:'info',th:'n',emo:'🔀',tag:'Schaltungen',h:'Reihe: Spannung teilt sich. Parallel: Strom teilt sich.',p:['Reihe: R = R1 + R2. Der Strom ist überall gleich, an jedem Widerstand fällt ein Teil der Spannung ab. Der größte Widerstand bekommt die meiste Spannung.','Parallel: 1/R = 1/R1 + 1/R2. Jeder Zweig hat die volle Spannung, die Ströme addieren sich. Der Gesamtwiderstand ist immer kleiner als der kleinste Einzelwiderstand.'],more:'<p>Abkürzung für zwei parallele Widerstände: R = (R1 · R2) / (R1 + R2). Zwei gleiche Widerstände parallel: R / 2.</p><p>Gemischte Schaltungen löst du von innen nach außen: erst die Parallelgruppe zusammenfassen, dann in Reihe addieren.</p>'},
+{id:'rpcalc',k:'calc',th:'c',tag:'Schaltungs-Rechner',h:'Zwei Widerstände: Reihe oder parallel?',inputs:[{k:'a',l:'R1',min:10,max:1000,s:10,d:100,u:'Ω'},{k:'b',l:'R2',min:10,max:1000,s:10,d:220,u:'Ω'}],f:v=>{const s=v.a+v.b,p=v.a*v.b/(v.a+v.b);return ['Reihe '+fmt(s,0)+' Ω','Parallel: '+fmt(p,1)+' Ω · immer kleiner als '+fmt(Math.min(v.a,v.b),0)+' Ω']},more:'<p>Probier zwei gleiche Werte: Parallel kommt genau die Hälfte raus.</p>'},
+{id:'qrp1',k:'quiz',th:'y',h:'10 Ω und 20 Ω in Reihe an 12 V. Wie groß ist der Strom?',o:['0,4 A','1,8 A','0,6 A'],a:0,ex:'R = 30 Ω, I = 12 V / 30 Ω = <b>0,4 A</b>.',cap:'#quiz #lf2'},
+{id:'qrp2',k:'quiz',th:'y',h:'Zwei 100-Ω-Widerstände parallel. Gesamtwiderstand?',o:['200 Ω','100 Ω','50 Ω'],a:2,ex:'Zwei gleiche parallel: R / 2 = <b>50 Ω</b>.',cap:'#quiz #lf2'},
+{id:'qrp3',k:'quiz',th:'y',h:'Was ist in einer Reihenschaltung überall gleich?',o:['Die Spannung','Der Strom','Die Leistung'],a:1,ex:'In Reihe fließt <b>derselbe Strom</b> durch alle Bauteile.',cap:'#quiz #lf2'},
+
+{id:'kh1',k:'info',th:'n',emo:'🧠',tag:'Kirchhoff',h:'Knotenregel und Maschenregel',p:['Knotenregel: Die Summe der zufließenden Ströme ist gleich der Summe der abfließenden Ströme. Ladung geht nicht verloren.','Maschenregel: In jedem geschlossenen Umlauf ist die Summe aller Spannungen null. Praktisch: Quellenspannung = Summe der Teilspannungen.'],more:'<p>Mit Vorzeichen geschrieben: ΣI = 0 im Knoten, ΣU = 0 in der Masche. Zufließend positiv, abfließend negativ.</p>'},
+{id:'kh2',k:'info',th:'c',emo:'🎚️',tag:'Spannungsteiler',h:'U2 = U · R2 / (R1 + R2)',p:['Zwei Widerstände in Reihe teilen die Spannung im Verhältnis ihrer Werte. 12 V an 1 kΩ und 2 kΩ: Am 2-kΩ-Widerstand liegen 8 V.','Ein Poti ist ein verstellbarer Spannungsteiler. Achtung: Sobald eine Last dranhängt, sinkt U2 (belasteter Spannungsteiler).'],more:'<p>Für eine belastbare Versorgung nimmt man keinen Spannungsteiler, sondern einen Spannungsregler. Spannungsteiler sind für Messeingänge und Sensoren.</p>'},
+{id:'qkh1',k:'quiz',th:'y',h:'In einen Knoten fließen 2 A und 3 A. Raus geht ein Leiter. Wie viel fließt dort?',o:['1 A','5 A','6 A'],a:1,ex:'Knotenregel: rein = raus, also <b>5 A</b>.',cap:'#quiz #lf2'},
+{id:'qkh2',k:'quiz',th:'y',h:'12 V an zwei Widerständen in Reihe. Am ersten fallen 4 V ab. Und am zweiten?',o:['8 V','12 V','4 V'],a:0,ex:'Maschenregel: 12 V = 4 V + <b>8 V</b>.',cap:'#quiz #lf2'},
+{id:'qkh3',k:'quiz',th:'y',h:'Spannungsteiler: 10 V, R1 = 1 kΩ, R2 = 4 kΩ. Wie groß ist U2?',o:['2 V','5 V','8 V'],a:2,ex:'10 V · 4 kΩ / 5 kΩ = <b>8 V</b>.',cap:'#quiz #lf2'},
+
+{id:'ac1',k:'info',th:'n',emo:'〰️',tag:'Wechselspannung',h:'230 V ist der Effektivwert',p:['Netzspannung ist sinusförmig. 230 V ist der Effektivwert: Er erzeugt an einem Widerstand dieselbe Wärme wie 230 V Gleichspannung.','Der Scheitelwert ist û = U · √2 ≈ 325 V. Von Spitze zu Spitze sind es sogar rund 650 V.'],more:'<p>Einfache Multimeter rechnen den Effektivwert nur für reine Sinusform richtig aus. Bei verzerrten Strömen (Schaltnetzteile, Dimmer) brauchst du ein True-RMS-Messgerät.</p>'},
+{id:'ac2',k:'info',th:'c',emo:'⏱️',tag:'Frequenz',h:'50 Hz, Periode 20 ms',p:['f = 50 Hz heißt 50 volle Schwingungen pro Sekunde. Die Periodendauer ist T = 1 / f = 20 ms.','Die Polarität wechselt dabei 100-mal pro Sekunde. In Nordamerika sind es 60 Hz und 120 V.'],more:'<p>Darum sind viele Netzteile Weitbereichsnetzteile (100–240 V, 50/60 Hz). Steht das auf dem Typenschild, läuft das Gerät weltweit.</p>'},
+{id:'qac1',k:'quiz',th:'y',h:'Wie groß ist der Scheitelwert der Netzspannung?',o:['230 V','ca. 325 V','400 V'],a:1,ex:'û = 230 V · √2 ≈ <b>325 V</b>.',cap:'#quiz #lf2'},
+{id:'qac2',k:'quiz',th:'y',h:'Wie lange dauert eine Periode bei 50 Hz?',o:['50 ms','2 ms','20 ms'],a:2,ex:'T = 1 / 50 Hz = <b>20 ms</b>.',cap:'#quiz #lf2'},
+{id:'qac3',k:'quiz',th:'y',h:'Was bedeutet der Effektivwert?',o:['Gleiche Wärmewirkung wie diese Gleichspannung','Höchster Wert der Kurve','Mittelwert über eine Periode'],a:0,ex:'Effektivwert = <b>gleiche Wärmewirkung</b> wie eine Gleichspannung dieser Höhe. Der arithmetische Mittelwert eines Sinus ist 0.',cap:'#quiz #lf2'},
+
+{id:'ds1',k:'info',th:'n',emo:'🌀',tag:'Drehstrom',h:'Drei Phasen, 120° versetzt',p:['Das Drehstromnetz hat drei Außenleiter L1, L2, L3, zeitlich um 120° versetzt, dazu N und PE.','Zwischen L und N liegen 230 V (Strangspannung), zwischen zwei Außenleitern 400 V (Leiterspannung). 400 V = 230 V · √3.'],more:'<p>Bei gleichmäßiger Last auf allen drei Phasen fließt im Neutralleiter kein Strom. Viele Schaltnetzteile erzeugen aber Oberschwingungen, die sich im N addieren. Darum in IT-Anlagen den N nie zu klein wählen.</p>'},
+{id:'ds2',k:'info',th:'c',emo:'🔴',tag:'Drehstrom-Leistung',h:'P = √3 · U · I · cos φ',p:['Bei 400 V, 16 A und cos φ = 1: P ≈ 11 kW. Dafür braucht es drei Phasen, an einer einzelnen Phase wären es nur rund 3,7 kW.','Rote CEE-Steckvorrichtungen haben 400 V, blaue 230 V. Typisch sind 16 A und 32 A.'],more:'<p>Server-Racks bekommen oft Drehstrom über rote CEE-Stecker. Die PDU im Rack verteilt dann auf einzelne Phasen. Lasten möglichst gleichmäßig auf L1, L2, L3 aufteilen.</p>'},
+{id:'qds1',k:'quiz',th:'y',h:'Welche Spannung misst du zwischen L1 und L2?',o:['230 V','400 V','0 V'],a:1,ex:'Zwischen zwei Außenleitern liegt die Leiterspannung: <b>400 V</b>.',cap:'#quiz #sperrfach'},
+{id:'qds2',k:'quiz',th:'y',h:'Um wie viel Grad sind die drei Phasen versetzt?',o:['90°','180°','120°'],a:2,ex:'360° / 3 = <b>120°</b>.',cap:'#quiz #sperrfach'},
+{id:'qds3',k:'quiz',th:'y',h:'Woran erkennst du eine 400-V-CEE-Steckdose?',o:['Rote Farbe','Blaue Farbe','Gelbe Farbe'],a:0,ex:'<b>Rot</b> = 400 V Drehstrom, blau = 230 V.',cap:'#quiz #sperrfach'},
+
+{id:'fa1',k:'info',th:'n',emo:'🌈',tag:'Aderfarben',h:'PE grün-gelb, N blau, L braun-schwarz-grau',p:['Grün-gelb ist ausschließlich der Schutzleiter (PE oder PEN). Blau ist der Neutralleiter. Die Außenleiter sind braun (L1), schwarz (L2) und grau (L3).','Bei Einphasen-Leitungen (z. B. NYM-J 3×1,5) ist die Phase braun.'],more:'<p>Grün-gelb darf nie für etwas anderes verwendet werden. Ein blauer Leiter darf nur dann als Außenleiter genutzt werden, wenn kein Neutralleiter gebraucht wird und er an den Enden gekennzeichnet ist.</p><p>Bei Altanlagen gab es andere Farben. Darum gilt: Farbe ist kein Beweis, immer messen.</p>'},
+{id:'qfa1',k:'quiz',th:'y',h:'Welche Farbe hat der Neutralleiter?',o:['Schwarz','Blau','Grau'],a:1,ex:'Neutralleiter = <b>blau</b>.',cap:'#quiz #sperrfach'},
+{id:'qfa2',k:'quiz',th:'y',h:'Wofür darf eine grün-gelbe Ader verwendet werden?',o:['Für jeden Leiter, wenn markiert','Nur für den Schutzleiter','Für den Neutralleiter'],a:1,ex:'Grün-gelb ist <b>ausschließlich</b> für PE bzw. PEN.',cap:'#quiz #sperrfach'},
+{id:'qfa3',k:'quiz',th:'y',h:'Welche Ader ist L3?',o:['Grau','Braun','Schwarz'],a:0,ex:'L1 braun, L2 schwarz, L3 <b>grau</b>.',cap:'#quiz #sperrfach'},
+
+{id:'sc1',k:'info',th:'n',emo:'🛡️',tag:'Schutzklassen',h:'I: Schutzleiter. II: doppelte Isolierung. III: Kleinspannung.',p:['Schutzklasse I: Leitfähige Gehäuse sind mit dem Schutzleiter verbunden. Bei einem Fehler fließt Strom über PE und die Sicherung oder der FI schaltet ab.','Schutzklasse II: verstärkte oder doppelte Isolierung, kein Schutzleiteranschluss. Schutzklasse III: Betrieb mit Schutzkleinspannung (SELV/PELV), max. 50 V AC oder 120 V DC.'],more:'<p>Bei der Prüfung nach DIN VDE 0701-0702 entfällt bei Schutzklasse II die Schutzleiterprüfung. Bei III werden meist nur Sichtprüfung und Funktion geprüft, das Netzteil selbst ist ein eigenes Prüfobjekt.</p>'},
+{id:'qsc1',k:'quiz',th:'y',h:'Ein PC mit Schuko-Stecker und Metallgehäuse. Welche Schutzklasse?',o:['I','II','III'],a:0,ex:'Metallgehäuse am Schutzleiter = <b>Schutzklasse I</b>.',cap:'#quiz #sperrfach'},
+{id:'qsc2',k:'quiz',th:'y',h:'Bis zu welcher Wechselspannung reicht Schutzkleinspannung?',o:['24 V','50 V','120 V'],a:1,ex:'Max. <b>50 V AC</b> bzw. 120 V DC.',cap:'#quiz #sperrfach'},
+{id:'qsc3',k:'quiz',th:'y',h:'Was fehlt bei Schutzklasse II?',o:['Die Isolierung','Der Schutzleiteranschluss','Der Stecker'],a:1,ex:'SK II hat <b>keinen Schutzleiter</b>, Schutz durch doppelte Isolierung.',cap:'#quiz #sperrfach'},
+
+{id:'ipc1',k:'info',th:'n',emo:'💦',tag:'IP-Schutzart',h:'1. Ziffer Fremdkörper, 2. Ziffer Wasser',p:['IP20: fingersicher, kein Wasserschutz. IP44: Schutz gegen Fremdkörper ab 1 mm und Spritzwasser. IP54: staubgeschützt und Spritzwasser. IP65: staubdicht und Strahlwasser. IP67: staubdicht und zeitweiliges Untertauchen.','Ein X steht für "nicht geprüft", z. B. IPX4.'],more:'<p>Norm: DIN EN 60529. Erste Ziffer 0–6 (Berührung und Fremdkörper), zweite Ziffer 0–9 (Wasser). Für Außenmontage nimmst du mindestens IP44, besser IP54 oder höher.</p>'},
+{id:'qip1',k:'quiz',th:'y',h:'Was beschreibt die zweite Ziffer im IP-Code?',o:['Schutz gegen Wasser','Schutz gegen Staub','Schutzklasse'],a:0,ex:'Zweite Ziffer = <b>Wasserschutz</b>.',cap:'#quiz #lf7'},
+{id:'qip2',k:'quiz',th:'y',h:'Welches Gerät ist staubdicht und kann kurz untergetaucht werden?',o:['IP44','IP20','IP67'],a:2,ex:'6 = staubdicht, 7 = zeitweiliges Untertauchen: <b>IP67</b>.',cap:'#quiz #lf7'},
+{id:'qip3',k:'quiz',th:'y',h:'Was bedeutet IP20?',o:['Wasserdicht','Fingersicher, kein Wasserschutz','Staubdicht'],a:1,ex:'2 = Schutz gegen Fremdkörper ab 12,5 mm (<b>Finger</b>), 0 = kein Wasserschutz.',cap:'#quiz #lf7'},
+
+{id:'ls1',k:'info',th:'n',emo:'🔍',tag:'Leitungsschutzschalter',h:'Thermisch bei Überlast, magnetisch bei Kurzschluss',p:['Der Bimetall-Auslöser erwärmt sich bei Überlast und schaltet verzögert ab. Der magnetische Auslöser reagiert bei Kurzschluss innerhalb von Millisekunden.','Typ B löst magnetisch bei 3–5 × In aus, Typ C bei 5–10 × In. B16 ist Standard für Steckdosenkreise.'],more:'<p>Typ C nimmst du bei hohen Einschaltströmen: viele Netzteile an einem Kreis, Motoren, Trafos. Aber: Ein C-Automat braucht eine kleinere Schleifenimpedanz, sonst schaltet er im Fehlerfall nicht schnell genug.</p><p>Der LS schützt die Leitung, nicht den Menschen. Personenschutz macht der FI/RCD.</p>'},
+{id:'qls1',k:'quiz',th:'y',h:'Welcher Auslöser reagiert auf Kurzschluss?',o:['Thermischer Auslöser','Magnetischer Auslöser','Der FI'],a:1,ex:'Kurzschluss = hoher Strom = <b>magnetischer</b> Schnellauslöser.',cap:'#quiz #sperrfach'},
+{id:'qls2',k:'quiz',th:'y',h:'Bei welchem Strom löst ein B16 sicher magnetisch aus?',o:['16 A','32 A','80 A'],a:2,ex:'Typ B: bis 5 × In, also 5 · 16 A = <b>80 A</b>.',cap:'#quiz #sperrfach'},
+{id:'qls3',k:'quiz',th:'y',h:'Wen schützt der Leitungsschutzschalter vor allem?',o:['Die Leitung','Den Menschen','Das Netzteil'],a:0,ex:'Der LS schützt die <b>Leitung</b> vor Überlast und Kurzschluss. Personenschutz: FI/RCD.',cap:'#quiz #sperrfach'},
+
+{id:'zs1',k:'info',th:'n',emo:'⏱️',tag:'Abschaltbedingung',h:'Zs · Ia ≤ U0',p:['Bei einem Körperschluss muss die Sicherung schnell genug abschalten. Im TN-System bei 230 V gilt für Endstromkreise bis 32 A: höchstens 0,4 s.','Dafür muss die Schleifenimpedanz Zs klein genug sein: Zs ≤ U0 / Ia. Ia ist der Strom, bei dem die Sicherung in dieser Zeit sicher auslöst.'],more:'<p>Gemessen wird Zs mit dem Installationstester zwischen L und PE. In der Praxis rechnet man mit Reserve, weil die Leitung im Betrieb warm wird und ihr Widerstand steigt.</p><p>Wenn Zs zu groß ist: größerer Querschnitt, kürzere Leitung oder FI/RCD als zusätzlicher Schutz.</p>'},
+{id:'zscalc',k:'calc',th:'c',tag:'Zs-Rechner',h:'Wie groß darf die Schleifenimpedanz sein?',inputs:[{k:'n',l:'Nennstrom In',min:6,max:32,s:1,d:16,u:'A',f:x=>x+' A'},{k:'k',l:'Kennlinie',min:5,max:10,s:5,d:5,u:'',f:x=>x===5?'B (5 × In)':'C (10 × In)'}],f:v=>{const ia=v.k*v.n,z=230/ia;return ['Zs ≤ '+fmt(z,2)+' Ω','Ia = '+v.k+' · '+v.n+' A = '+fmt(ia,0)+' A · Zs ≤ 230 V / Ia']},more:'<p>Siehst du? Beim C-Automaten halbiert sich die erlaubte Schleifenimpedanz.</p>'},
+{id:'qzs1',k:'quiz',th:'y',h:'Maximale Abschaltzeit im TN-Netz, 230 V, Endstromkreis bis 32 A?',o:['5 s','0,4 s','0,04 s'],a:1,ex:'Endstromkreise bis 32 A: <b>0,4 s</b>.',cap:'#quiz #sperrfach'},
+{id:'qzs2',k:'quiz',th:'y',h:'B16: Wie groß darf Zs höchstens sein?',o:['ca. 2,9 Ω','ca. 14 Ω','ca. 0,3 Ω'],a:0,ex:'230 V / 80 A ≈ <b>2,87 Ω</b>.',cap:'#quiz #sperrfach'},
+{id:'qzs3',k:'quiz',th:'y',h:'Zs ist zu groß. Was hilft NICHT?',o:['Größerer Querschnitt','Kürzere Leitung','Statt B16 einen C16 einsetzen'],a:2,ex:'Ein <b>C-Automat</b> braucht einen noch höheren Auslösestrom, das macht es schlimmer.',cap:'#quiz #sperrfach'},
+
+{id:'pa1',k:'info',th:'n',emo:'🔗',tag:'Schutzpotentialausgleich',h:'Alles Leitfähige an die Haupterdungsschiene',p:['Der Schutzpotentialausgleich verbindet Schutzleiter, Fundamenterder, leitfähige Rohre (Wasser, Gas, Heizung), Gebäudekonstruktion und Schirme von Antennen- und Datenleitungen an der Haupterdungsschiene.','Ziel: Zwischen gleichzeitig berührbaren Teilen entsteht keine gefährliche Spannung.'],more:'<p>Mindestquerschnitt für den Schutzpotentialausgleich: 6 mm² Kupfer. In Serverräumen gibt es oft einen zusätzlichen (örtlichen) Potentialausgleich für Racks und Kabeltrassen.</p><p>Für IT wichtig: Ohne sauberen Potentialausgleich fließen Ausgleichsströme über Datenleitungsschirme. Ergebnis: Störungen oder kaputte Ports.</p>'},
+{id:'qpa1',k:'quiz',th:'y',h:'Was kommt NICHT an die Haupterdungsschiene?',o:['Wasserrohr','Neutralleiter im TN-S-Netz einzeln','Fundamenterder'],a:1,ex:'Im TN-S-Netz wird der N nach der Aufteilung <b>nicht</b> mehr geerdet.',cap:'#quiz #sperrfach'},
+{id:'qpa2',k:'quiz',th:'y',h:'Mindestquerschnitt Schutzpotentialausgleich aus Kupfer?',o:['1,5 mm²','2,5 mm²','6 mm²'],a:2,ex:'Mindestens <b>6 mm² Cu</b>.',cap:'#quiz #sperrfach'},
+{id:'qpa3',k:'quiz',th:'y',h:'Warum Datenleitungsschirme in den Potentialausgleich?',o:['Damit WLAN besser geht','Gegen Ausgleichsströme und Störungen','Wegen der Optik'],a:1,ex:'Gleiches Potential verhindert <b>Ausgleichsströme</b> über Schirme.',cap:'#quiz #sperrfach'},
+
+{id:'ms1',k:'info',th:'n',emo:'📟',tag:'Messen',h:'U parallel, I in Reihe, R spannungsfrei',p:['Spannung misst du parallel zum Bauteil. Strom misst du in Reihe, die Leitung steckt dann in der A- oder mA-Buchse. Widerstand und Durchgang nur spannungsfrei.','Nach der Strommessung sofort zurück in die V-Buchse. Sonst gibt es beim nächsten Spannungsmessen einen Kurzschluss.'],more:'<p>Größere Ströme misst du besser mit der Strommesszange. Die umgreift einen einzelnen Leiter, du musst nichts auftrennen.</p>'},
+{id:'ms2',k:'info',th:'c',emo:'🏷️',tag:'Messkategorien',h:'CAT II, III, IV',p:['CAT II: Geräte an der Steckdose. CAT III: feste Installation, Verteiler. CAT IV: Hausanschluss, Zähler, Freileitung.','Das Messgerät und die Messleitungen müssen mindestens die Kategorie des Messorts haben. Im Verteiler also CAT III.'],more:'<p>Die Kategorie sagt, wie hohe Überspannungsspitzen das Gerät sicher übersteht. Je näher an der Einspeisung, desto energiereicher sind die Spitzen.</p><p>Spannungsfreiheit stellst du mit einem zweipoligen Spannungsprüfer fest, nicht mit dem Multimeter oder einem Phasenprüfer.</p>'},
+{id:'qms1',k:'quiz',th:'y',h:'Wie schließt du ein Amperemeter an?',o:['Parallel zum Verbraucher','In Reihe zum Verbraucher','Zwischen L und PE'],a:1,ex:'Strom misst du <b>in Reihe</b>.',cap:'#quiz #sperrfach'},
+{id:'qms2',k:'quiz',th:'y',h:'Du misst im Unterverteiler. Welche Kategorie brauchst du mindestens?',o:['CAT II','CAT III','CAT I'],a:1,ex:'Feste Installation und Verteiler: <b>CAT III</b>.',cap:'#quiz #sperrfach'},
+{id:'qms3',k:'quiz',th:'y',h:'Widerstand messen an einem Gerät. Was vorher?',o:['Gerät spannungsfrei machen','Auf A-Buchse stecken','Nichts'],a:0,ex:'Widerstandsmessung nur <b>spannungsfrei</b>.',cap:'#quiz #sperrfach'},
+
+{id:'ko1',k:'info',th:'n',emo:'🔋',tag:'Kondensator',h:'Speichert Ladung: Q = C · U',p:['Die Kapazität C wird in Farad angegeben, in der Praxis µF, nF oder pF. Ein Kondensator lässt Gleichstrom nicht dauerhaft durch, Wechselstrom schon.','Laden und Entladen dauert: Zeitkonstante τ = R · C. Nach 5 τ ist er praktisch voll bzw. leer.'],more:'<p>Kondensatoren in Reihe: Kapazität sinkt (wie Widerstände parallel). Parallel: Kapazitäten addieren sich.</p><p>Elkos sind gepolt und altern. Aufgeblähte Elkos sind ein Klassiker bei defekten Netzteilen und Mainboards.</p>'},
+{id:'qko1',k:'quiz',th:'y',h:'R = 10 kΩ, C = 100 µF. Wie groß ist τ?',o:['0,1 s','1 s','10 s'],a:1,ex:'τ = 10 000 Ω · 0,0001 F = <b>1 s</b>.',cap:'#quiz #lf2'},
+{id:'qko2',k:'quiz',th:'y',h:'Wann ist ein Kondensator praktisch voll geladen?',o:['Nach 1 τ','Nach 2 τ','Nach 5 τ'],a:2,ex:'Nach <b>5 τ</b> sind es über 99 %.',cap:'#quiz #lf2'},
+{id:'qko3',k:'quiz',th:'y',h:'Warum nicht sofort in ein abgestecktes Netzteil greifen?',o:['Kondensatoren können noch geladen sein','Der Lüfter dreht noch','Es ist zu warm'],a:0,ex:'Große Elkos halten die Spannung oft noch eine Weile: <b>Restladung</b>.',cap:'#quiz #lf2'},
+
+{id:'nt1',k:'info',th:'n',emo:'🔦',tag:'Transformator',h:'U1 / U2 = N1 / N2',p:['Ein Trafo überträgt Wechselspannung über ein Magnetfeld. Das Windungsverhältnis bestimmt die Spannung: Mehr Windungen auf der Sekundärseite heißt mehr Spannung.','Ströme verhalten sich umgekehrt: I1 / I2 = N2 / N1. Die Leistung bleibt (abzüglich Verluste) gleich.'],more:'<p>Gleichspannung kann ein Trafo nicht übertragen, weil sich das Magnetfeld nicht ändert.</p><p>Ein Sicherheitstrafo trennt Primär- und Sekundärseite sicher galvanisch. Damit erzeugt man Schutzkleinspannung (SELV).</p>'},
+{id:'nt2',k:'info',th:'c',emo:'🔌',tag:'Netzteil',h:'Gleichrichten, glätten, regeln',p:['Brückengleichrichter (4 Dioden) machen aus Wechselspannung pulsierende Gleichspannung. Ein Elko glättet, ein Regler stabilisiert.','Schaltnetzteile richten die Netzspannung direkt gleich und schalten sie mit hoher Frequenz. Dadurch reicht ein kleiner Trafo, der Wirkungsgrad liegt oft über 90 %.'],more:'<p>Server-Netzteile tragen oft 80-PLUS-Zertifikate (Bronze bis Titanium). Sie stehen für Mindestwirkungsgrade bei verschiedenen Lasten.</p>'},
+{id:'qnt1',k:'quiz',th:'y',h:'Trafo: N1 = 1000, N2 = 100, U1 = 230 V. Wie groß ist U2?',o:['2300 V','23 V','2,3 V'],a:1,ex:'230 V · 100 / 1000 = <b>23 V</b>.',cap:'#quiz #lf2'},
+{id:'qnt2',k:'quiz',th:'y',h:'Wofür ist der Elko hinter dem Gleichrichter?',o:['Zum Glätten','Zum Gleichrichten','Als Sicherung'],a:0,ex:'Der Elko <b>glättet</b> die pulsierende Gleichspannung.',cap:'#quiz #lf2'},
+{id:'qnt3',k:'quiz',th:'y',h:'Warum ist ein Schaltnetzteil so klein?',o:['Es hat keinen Trafo','Hohe Schaltfrequenz, kleiner Trafo','Es arbeitet mit 400 V'],a:1,ex:'Bei <b>hoher Frequenz</b> reicht ein sehr kleiner Trafo.',cap:'#quiz #lf2'},
+
+{id:'ak1',k:'info',th:'n',emo:'🔋',tag:'Akkus',h:'Ah ist Kapazität, Wh ist Energie',p:['Energie in Wh = Spannung in V · Kapazität in Ah. 12 V · 9 Ah = 108 Wh.','In Reihe addiert sich die Spannung, parallel die Kapazität. In USVs sind meist 12-V-Blei-Akkus in Reihe geschaltet.'],more:'<p>Blei-Gel-Akkus (VRLA) in USVs halten typisch 3 bis 5 Jahre. Wärme verkürzt die Lebensdauer stark: Faustregel, pro 10 °C über 20 °C halbiert sie sich.</p><p>Bei hoher Last liefert ein Akku weniger als seine Nennkapazität. Darum ist die einfache Rechnung nur eine grobe Schätzung.</p>'},
+{id:'akcalc',k:'calc',th:'c',tag:'Laufzeit-Rechner',h:'Wie lange hält der Akku?',inputs:[{k:'u',l:'Akkuspannung',min:12,max:48,s:12,d:24,u:'V'},{k:'c',l:'Kapazität',min:5,max:100,s:1,d:9,u:'Ah'},{k:'p',l:'Last',min:50,max:2000,s:50,d:300,u:'W'}],f:v=>{const wh=v.u*v.c,m=wh*0.8/v.p*60;return [(m>=60?fmt(m/60,1)+' h':fmt(Math.round(m),0)+' min'),fmt(wh,0)+' Wh · × 0,8 für Verluste · grobe Schätzung']},more:'<p>Hersteller geben Laufzeittabellen an. Die sind genauer, weil sie das Verhalten bei hoher Last berücksichtigen.</p>'},
+{id:'qak1',k:'quiz',th:'y',h:'Zwei 12-V-Akkus mit 9 Ah in Reihe. Was kommt raus?',o:['12 V, 18 Ah','24 V, 9 Ah','24 V, 18 Ah'],a:1,ex:'Reihe: Spannung addiert, Kapazität bleibt: <b>24 V, 9 Ah</b>.',cap:'#quiz #sperrfach'},
+{id:'qak2',k:'quiz',th:'y',h:'Wie viel Energie hat ein 12-V-Akku mit 7 Ah?',o:['84 Wh','19 Wh','7 Wh'],a:0,ex:'12 V · 7 Ah = <b>84 Wh</b>.',cap:'#quiz #sperrfach'},
+{id:'qak3',k:'quiz',th:'y',h:'Was verkürzt die Lebensdauer von USV-Akkus am stärksten?',o:['Zu viel Licht','Hohe Umgebungstemperatur','Zu viele Netzwerkkabel'],a:1,ex:'<b>Wärme</b>: Pro 10 °C mehr halbiert sich die Lebensdauer grob.',cap:'#quiz #sperrfach'},
+
+{id:'ld1',k:'info',th:'n',emo:'💡',tag:'Diode und LED',h:'Strom nur in eine Richtung',p:['Eine Diode leitet von Anode nach Kathode. Die Kathode ist mit einem Strich markiert, bei LEDs ist es das kürzere Bein.','LEDs brauchen eine Flussspannung (rot ca. 2 V, blau oder weiß ca. 3 V) und einen Vorwiderstand, der den Strom begrenzt.'],more:'<p>Vorwiderstand: R = (U − UF) / I. Danach den nächsthöheren Normwert nehmen (E12-Reihe), dann wird der Strom etwas kleiner und die LED lebt länger.</p><p>Leistung am Widerstand checken: P = (U − UF) · I.</p>'},
+{id:'ldcalc',k:'calc',th:'c',tag:'LED-Rechner',h:'Welcher Vorwiderstand?',inputs:[{k:'u',l:'Versorgung',min:3,max:24,s:0.5,d:5,u:'V'},{k:'f',l:'Flussspannung LED',min:1.6,max:3.4,s:0.1,d:2,u:'V'},{k:'i',l:'LED-Strom',min:2,max:30,s:1,d:20,u:'mA'}],f:v=>{if(v.u<=v.f)return ['zu wenig Spannung','U muss größer als UF sein','#e33'];const r=(v.u-v.f)/(v.i/1000),E=[10,12,15,18,22,27,33,39,47,56,68,82];let d=Math.pow(10,Math.floor(Math.log10(r))),n=E.find(x=>x*d/10>=r-1e-9);if(!n){n=10;d*=10}const nw=n*d/10;return [fmt(r,0)+' Ω','nächster Normwert '+fmt(nw,0)+' Ω · P = '+fmt((v.u-v.f)*v.i/1000,3)+' W']},more:'<p>Bei 12 V und einer roten LED wird der Widerstand schon recht warm. Prüf immer auch die Leistung.</p>'},
+{id:'qld1',k:'quiz',th:'y',h:'5 V, rote LED (2 V), 20 mA. Welcher Vorwiderstand?',o:['250 Ω','150 Ω','100 Ω'],a:1,ex:'(5 V − 2 V) / 0,02 A = <b>150 Ω</b>.',cap:'#quiz #lf7'},
+{id:'qld2',k:'quiz',th:'y',h:'Woran erkennst du die Kathode einer LED?',o:['Am längeren Bein','Am kürzeren Bein','An der Farbe'],a:1,ex:'Kathode = <b>kürzeres Bein</b>, oft auch abgeflachte Seite.',cap:'#quiz #lf7'},
+{id:'qld3',k:'quiz',th:'y',h:'In welche Richtung leitet eine Diode?',o:['Von Anode nach Kathode','Von Kathode nach Anode','In beide Richtungen'],a:0,ex:'Durchlassrichtung: <b>Anode → Kathode</b>.',cap:'#quiz #lf7'},
+
+{id:'sp1',k:'info',th:'n',emo:'🌩️',tag:'Überspannungsschutz',h:'Typ 1, 2, 3: grob, mittel, fein',p:['Typ 1 (Blitzstromableiter) sitzt am Hausanschluss, vor allem bei äußerer Blitzschutzanlage oder Freileitung. Typ 2 sitzt in der Unterverteilung. Typ 3 schützt direkt vor dem Endgerät.','Die Stufen arbeiten zusammen. Ein Typ 3 allein hält keine großen Energien aus.'],more:'<p>Normen: DIN VDE 0100-443 (wann Schutz nötig ist) und DIN VDE 0100-534 (Auswahl und Errichtung).</p><p>Für IT besonders wichtig: Netzwerk-, Telefon- und Antennenleitungen sind auch Wege für Überspannung. Dafür gibt es eigene Ableiter, angeschlossen an den Potentialausgleich.</p>'},
+{id:'qsp1',k:'quiz',th:'y',h:'Wo sitzt ein Typ-1-Ableiter?',o:['Am Hausanschluss','In der Steckdosenleiste','Im Netzteil'],a:0,ex:'Typ 1 = Blitzstromableiter am <b>Hausanschluss</b>.',cap:'#quiz #sperrfach'},
+{id:'qsp2',k:'quiz',th:'y',h:'Reicht eine Steckdosenleiste mit Überspannungsschutz allein aus?',o:['Ja, immer','Nein, sie ist nur Feinschutz (Typ 3)','Nur im TT-Netz'],a:1,ex:'Typ 3 ist <b>Feinschutz</b> und braucht die Stufen davor.',cap:'#quiz #sperrfach'},
+{id:'qsp3',k:'quiz',th:'y',h:'Was braucht außer der Stromleitung noch Überspannungsschutz?',o:['Nur der Monitor','Datenleitungen wie Netzwerk und Antenne','Nichts'],a:1,ex:'<b>Datenleitungen</b> bringen Überspannung genauso ins Gerät.',cap:'#quiz #sperrfach'},
+{id:'efk1',k:'info',th:'n',emo:'🦺',tag:'Verantwortung',h:'Laie, EuP, Elektrofachkraft',p:['Elektrofachkraft (EFK): fachliche Ausbildung, Kenntnisse und Erfahrung, kennt die Normen und kann Gefahren selbst beurteilen. Elektrotechnisch unterwiesene Person (EuP): von einer EFK für bestimmte Aufgaben unterwiesen.','Nach DGUV Vorschrift 3 dürfen elektrische Anlagen nur von einer EFK oder unter deren Leitung und Aufsicht errichtet, geändert und instand gehalten werden.'],more:'<p>Als Azubi arbeitest du an elektrischen Anlagen unter Leitung und Aufsicht. Die Prüfung im Sperrfach „Anbindung an die Stromversorgung“ ist ein wichtiger Schritt, damit dich der Betrieb später für festgelegte Tätigkeiten einsetzen kann.</p><p>Die Verantwortung für die Auswahl und Aufsicht trägt der Betrieb bzw. die verantwortliche Elektrofachkraft.</p>'},
+{id:'qef1',k:'quiz',th:'y',h:'Wer darf elektrische Anlagen ändern?',o:['Jeder mit Werkzeug','Eine Elektrofachkraft oder unter deren Aufsicht','Nur der Netzbetreiber'],a:1,ex:'DGUV V3: <b>EFK</b> oder unter Leitung und Aufsicht einer EFK.',cap:'#quiz #sperrfach'},
+{id:'qef2',k:'quiz',th:'y',h:'Was ist eine EuP?',o:['Elektrotechnisch unterwiesene Person','Elektro-Unternehmer-Prüfer','Europäische Prüfnorm'],a:0,ex:'<b>Elektrotechnisch unterwiesene Person</b>: für bestimmte Aufgaben unterwiesen.',cap:'#quiz #sperrfach'},
+{id:'qef3',k:'quiz',th:'y',h:'Was unterscheidet die EFK von der EuP?',o:['Sie darf schneller arbeiten','Sie kann Gefahren aufgrund von Ausbildung und Erfahrung selbst beurteilen','Sie hat einen Ausweis'],a:1,ex:'Die EFK <b>beurteilt selbst</b>, die EuP arbeitet nach Unterweisung.',cap:'#quiz #sperrfach'},
+
+{id:'bh1',k:'info',th:'n',emo:'🤖',tag:'Zahlensysteme',h:'Binär, dezimal, hexadezimal',p:['Binär: Stellenwerte 128, 64, 32, 16, 8, 4, 2, 1. Ein Byte = 8 Bit, Werte von 0 bis 255.','Hex: Ziffern 0–9 und A–F (A = 10 … F = 15). Eine Hex-Ziffer = 4 Bit, zwei Hex-Ziffern = 1 Byte. FF = 255.'],more:'<p>Umrechnen dezimal → binär: Stellenwerte von links abziehen. 200 = 128 + 64 + 8 → 1100 1000.</p><p>Hex zu binär geht ziffernweise: C8 = 1100 1000. Darum lieben Techniker Hex.</p>'},
+{id:'bhcalc',k:'calc',th:'c',tag:'Zahlen-Umrechner',h:'Eine Zahl, drei Systeme',inputs:[{k:'n',l:'Dezimalzahl',min:0,max:255,s:1,d:192,u:'',f:x=>String(x)}],f:v=>{const b=v.n.toString(2).padStart(8,'0');return [b.slice(0,4)+' '+b.slice(4),'Hex: '+v.n.toString(16).toUpperCase().padStart(2,'0')+' · dezimal '+v.n]},more:'<p>Probier 255, 128, 10 und 15. Siehst du das Muster?</p>'},
+{id:'qbh1',k:'quiz',th:'y',h:'Was ist 1010 binär in dezimal?',o:['10','12','5'],a:0,ex:'8 + 2 = <b>10</b>.',cap:'#quiz #lf3'},
+{id:'qbh2',k:'quiz',th:'y',h:'Was ist FF hexadezimal in dezimal?',o:['100','255','256'],a:1,ex:'15 · 16 + 15 = <b>255</b>.',cap:'#quiz #lf3'},
+{id:'qbh3',k:'quiz',th:'y',h:'Wie viele Bit hat eine Hex-Ziffer?',o:['8','2','4'],a:2,ex:'16 Werte = 2⁴, also <b>4 Bit</b>.',cap:'#quiz #lf3'},
+
+{id:'osi1',k:'info',th:'n',emo:'🍰',tag:'OSI-Modell',h:'7 Schichten von Kabel bis App',p:['1 Bitübertragung (Kabel, Funk), 2 Sicherung (MAC, Switch), 3 Vermittlung (IP, Router), 4 Transport (TCP, UDP).','5 Sitzung, 6 Darstellung (Format, Verschlüsselung), 7 Anwendung (HTTP, DNS, SMTP). Eselsbrücke von oben: Alle deutschen Studenten trinken verschiedene Sorten Bier.'],more:'<p>Das TCP/IP-Modell fasst zusammen: Netzzugang (1–2), Internet (3), Transport (4), Anwendung (5–7).</p><p>Fehlersuche von unten: Kabel gesteckt? Link-LED? IP-Adresse? Ping? DNS? So arbeitest du dich Schicht für Schicht hoch.</p>'},
+{id:'qos1',k:'quiz',th:'y',h:'Auf welcher Schicht arbeitet ein Switch?',o:['Schicht 1','Schicht 2','Schicht 3'],a:1,ex:'Ein Switch arbeitet mit MAC-Adressen: <b>Schicht 2</b>.',cap:'#quiz #lf3'},
+{id:'qos2',k:'quiz',th:'y',h:'Auf welcher Schicht liegt IP?',o:['Schicht 3, Vermittlung','Schicht 4, Transport','Schicht 7, Anwendung'],a:0,ex:'IP = <b>Vermittlungsschicht</b> (3).',cap:'#quiz #lf3'},
+{id:'qos3',k:'quiz',th:'y',h:'Netzwerkkabel nicht gesteckt. Welche Schicht ist betroffen?',o:['Schicht 7','Schicht 4','Schicht 1'],a:2,ex:'Kabel und Signal = <b>Bitübertragungsschicht</b> (1).',cap:'#quiz #lf3'},
+
+{id:'tu1',k:'info',th:'n',emo:'📬',tag:'TCP und UDP',h:'Einschreiben oder Postkarte',p:['TCP ist verbindungsorientiert: Drei-Wege-Handshake (SYN, SYN-ACK, ACK), Bestätigungen, Neusenden bei Verlust. Für Web, Mail, Dateiübertragung.','UDP ist verbindungslos: kein Handshake, keine Garantie, dafür wenig Verzögerung. Für Streaming, VoIP, DNS-Anfragen, Online-Games.'],more:'<p>Wichtige Ports: 20/21 FTP, 22 SSH, 25 SMTP, 53 DNS, 67/68 DHCP, 80 HTTP, 443 HTTPS, 3389 RDP.</p><p>Ports 0–1023 sind die „Well-Known Ports“.</p>'},
+{id:'qtu1',k:'quiz',th:'y',h:'Welches Protokoll nutzt einen Drei-Wege-Handshake?',o:['UDP','TCP','ICMP'],a:1,ex:'<b>TCP</b>: SYN, SYN-ACK, ACK.',cap:'#quiz #lf3'},
+{id:'qtu2',k:'quiz',th:'y',h:'Welcher Port ist SSH?',o:['22','25','53'],a:0,ex:'SSH = Port <b>22</b>.',cap:'#quiz #lf3'},
+{id:'qtu3',k:'quiz',th:'y',h:'Warum nutzt VoIP meist UDP?',o:['Weil es sicherer ist','Weil geringe Verzögerung wichtiger ist als Neusenden','Weil TCP verboten ist'],a:1,ex:'Ein spätes Paket nützt beim Telefonieren nichts: <b>geringe Latenz</b> zählt.',cap:'#quiz #lf3'},
+
+{id:'wl1',k:'info',th:'n',emo:'📶',tag:'WLAN',h:'Bänder, Kanäle, Standards',p:['2,4 GHz: größere Reichweite, aber nur drei überlappungsfreie Kanäle (1, 6, 11). 5 GHz: mehr Kanäle und Datenrate, weniger Reichweite. 6 GHz ab Wi-Fi 6E.','Wi-Fi 4 = 802.11n, Wi-Fi 5 = 802.11ac, Wi-Fi 6/6E = 802.11ax, Wi-Fi 7 = 802.11be. Verschlüsselung: WPA3, mindestens WPA2.'],more:'<p>Bei mehreren Access Points: benachbarte APs auf unterschiedliche Kanäle, Sendeleistung nicht maximal, sonst klebt das Handy am falschen AP.</p><p>Für Firmen: WPA2/WPA3-Enterprise mit Anmeldung über RADIUS statt eines gemeinsamen Passworts.</p>'},
+{id:'qwl1',k:'quiz',th:'y',h:'Welche Kanäle überlappen sich im 2,4-GHz-Band nicht?',o:['1, 2, 3','1, 6, 11','2, 7, 12'],a:1,ex:'<b>1, 6 und 11</b>.',cap:'#quiz #lf9'},
+{id:'qwl2',k:'quiz',th:'y',h:'Welcher Standard ist Wi-Fi 6?',o:['802.11ac','802.11n','802.11ax'],a:2,ex:'Wi-Fi 6 = <b>802.11ax</b>.',cap:'#quiz #lf9'},
+{id:'qwl3',k:'quiz',th:'y',h:'Welche Verschlüsselung solltest du heute nutzen?',o:['WEP','WPA3','Keine, wegen Speed'],a:1,ex:'<b>WPA3</b>, mindestens WPA2. WEP ist geknackt.',cap:'#quiz #lf9'},
+
+{id:'pw1',k:'info',th:'n',emo:'🔐',tag:'Authentisierung',h:'Lange Passwörter und zweiter Faktor',p:['Lang schlägt kompliziert: Eine Passphrase aus mehreren Wörtern ist stärker als ein kurzes Passwort mit Sonderzeichen. Jedes Passwort nur einmal, am besten im Passwortmanager.','Zwei-Faktor-Authentisierung kombiniert zwei Kategorien: Wissen (Passwort), Besitz (Handy, Token), Sein (Biometrie).'],more:'<p>Das BSI empfiehlt Passwortmanager und 2FA. Erzwungene regelmäßige Passwortwechsel ohne Anlass gelten nicht mehr als sinnvoll.</p><p>Phishing-resistent sind vor allem Passkeys und Hardware-Token (FIDO2).</p>'},
+{id:'qpw1',k:'quiz',th:'y',h:'Was ist echte 2FA?',o:['Passwort + PIN','Passwort + Code aus Handy-App','Zwei Passwörter'],a:1,ex:'Wissen + <b>Besitz</b> = zwei Kategorien.',cap:'#quiz #lf4'},
+{id:'qpw2',k:'quiz',th:'y',h:'Welches Passwort ist am stärksten?',o:['P@ss1!','Sommer2026','Kaffee-Tasse-Lübeck-Fahrrad'],a:2,ex:'<b>Länge</b> macht ein Passwort stark.',cap:'#quiz #lf4'},
+{id:'qpw3',k:'quiz',th:'y',h:'Warum nie dasselbe Passwort mehrfach?',o:['Weil es langweilig ist','Ein Datenleck öffnet sonst alle Konten','Weil Server das merken'],a:1,ex:'Bei einem Leck probieren Angreifer es <b>überall</b> (Credential Stuffing).',cap:'#quiz #lf4'},
+
+{id:'dg1',k:'info',th:'n',emo:'🇪🇺',tag:'Datenschutz',h:'DSGVO: personenbezogene Daten schützen',p:['Personenbezogen ist alles, was sich einer Person zuordnen lässt: Name, Mail, Telefonnummer, IP-Adresse, Standort.','Grundsätze u. a.: Rechtmäßigkeit, Zweckbindung, Datenminimierung, Speicherbegrenzung, Integrität und Vertraulichkeit. Betroffene haben Rechte auf Auskunft, Berichtigung und Löschung.'],more:'<p>Eine Datenschutzverletzung muss innerhalb von 72 Stunden der Aufsichtsbehörde gemeldet werden (Art. 33 DSGVO), wenn ein Risiko für Betroffene besteht.</p><p>TOM = technische und organisatorische Maßnahmen: Verschlüsselung, Zugriffsrechte, Backups, Schulungen, Clean Desk.</p>'},
+{id:'qdg1',k:'quiz',th:'y',h:'Ist eine IP-Adresse ein personenbezogenes Datum?',o:['Nein, nur Zahlen','Ja, sie kann einer Person zugeordnet werden','Nur bei IPv6'],a:1,ex:'IP-Adressen gelten als <b>personenbezogen</b>.',cap:'#quiz #lf4'},
+{id:'qdg2',k:'quiz',th:'y',h:'In welcher Frist wird eine Datenpanne gemeldet?',o:['72 Stunden','7 Tage','30 Tage'],a:0,ex:'<b>72 Stunden</b> an die Aufsichtsbehörde.',cap:'#quiz #lf4'},
+{id:'qdg3',k:'quiz',th:'y',h:'Was bedeutet Datenminimierung?',o:['Daten komprimieren','Nur so viele Daten wie nötig erheben','Daten auf kleine Festplatten'],a:1,ex:'<b>So wenig wie nötig</b> für den Zweck.',cap:'#quiz #lf4'},
+
+{id:'vm1',k:'info',th:'n',emo:'📦',tag:'Virtualisierung',h:'Hypervisor Typ 1 und Typ 2',p:['Typ 1 (Bare Metal) läuft direkt auf der Hardware: z. B. Hyper-V, Proxmox VE, VMware ESXi. Standard im Rechenzentrum.','Typ 2 läuft als Programm auf einem Betriebssystem: z. B. VirtualBox. Gut zum Testen und Lernen.'],more:'<p>Vorteile: bessere Auslastung, schnelle Bereitstellung, Snapshots, Live-Migration. Aber: Fällt der Host aus, sind alle VMs weg, darum Cluster und Backups.</p><p>Ein Snapshot ist kein Backup, er liegt auf demselben Speicher.</p>'},
+{id:'vm2',k:'info',th:'c',emo:'☁️',tag:'Cloud',h:'IaaS, PaaS, SaaS',p:['IaaS: Du mietest Infrastruktur (VMs, Speicher, Netz) und kümmerst dich um Betriebssystem und Software.','PaaS: Du bekommst eine Plattform und bringst nur deine Anwendung mit. SaaS: fertige Software im Browser, z. B. Office-Anwendungen.'],more:'<p>Je weiter Richtung SaaS, desto mehr Verantwortung trägt der Anbieter. Für Datenschutz bleibst du aber immer verantwortlich: Auftragsverarbeitungsvertrag (AVV) nicht vergessen.</p>'},
+{id:'qvm1',k:'quiz',th:'y',h:'Welcher Hypervisor läuft direkt auf der Hardware?',o:['Typ 1','Typ 2','Beide nicht'],a:0,ex:'<b>Typ 1</b> = Bare Metal.',cap:'#quiz #lf11'},
+{id:'qvm2',k:'quiz',th:'y',h:'Ist ein Snapshot ein Backup?',o:['Ja','Nein, er liegt auf demselben Speicher','Nur am Freitag'],a:1,ex:'Snapshot ≠ Backup: <b>gleicher Speicher</b>, gleicher Ausfall.',cap:'#quiz #lf11'},
+{id:'qvm3',k:'quiz',th:'y',h:'Webmail im Browser, nichts zu installieren. Welches Modell?',o:['IaaS','PaaS','SaaS'],a:2,ex:'Fertige Software = <b>SaaS</b>.',cap:'#quiz #lf11'},
+
+{id:'pc1',k:'info',th:'n',emo:'🖥️',tag:'Hardware',h:'CPU, RAM, SSD, Mainboard, Netzteil',p:['CPU rechnet, RAM hält laufende Daten (flüchtig), SSD speichert dauerhaft. Das Mainboard verbindet alles, der Sockel muss zur CPU passen.','NVMe-SSDs hängen an PCIe und schaffen mehrere GB/s, SATA-SSDs etwa 550 MB/s.'],more:'<p>Beim Netzteil: Leistung aller Komponenten addieren, 20–30 % Reserve, 80-PLUS-Zertifikat für guten Wirkungsgrad.</p><p>Vor dem Konfigurieren immer den Bedarf klären: Office, CAD, Server, Gaming? Das bestimmt CPU, RAM und Grafik.</p>'},
+{id:'qpc1',k:'quiz',th:'y',h:'Was passiert mit den Daten im RAM beim Ausschalten?',o:['Sie bleiben','Sie sind weg','Sie landen auf der SSD'],a:1,ex:'RAM ist <b>flüchtig</b>.',cap:'#quiz #lf2'},
+{id:'qpc2',k:'quiz',th:'y',h:'Komponenten brauchen 400 W. Welches Netzteil?',o:['400 W','500 W','1500 W'],a:1,ex:'400 W + 20–30 % Reserve ≈ <b>500 W</b>.',cap:'#quiz #lf2'},
+{id:'qpc3',k:'quiz',th:'y',h:'Woran hängt eine NVMe-SSD?',o:['SATA','USB','PCIe'],a:2,ex:'NVMe nutzt <b>PCI Express</b>.',cap:'#quiz #lf2'},
+{id:'end',k:'end',th:'c',cap:'@etektok · Ende des Feeds'}
+];
+
+const MODS=[
+{id:'ohm',v:'ohm-easy-erklaert',h:'Ohm easy erklärt',sub:'Spannung, Strom, Widerstand, Schaltungen, Leistung',cap:'#ohm #grundlagen #lf2',cards:['u','i','r','ohm','lab','reihe','par','p','cost'],quiz:['q1','q7','q2','q3','q4']},
+{id:'leistung',v:'leistung-watt-va',h:'Watt oder VA?',sub:'Wirk-, Schein- und Blindleistung, cos φ, Wirkungsgrad, CE',cap:'#leistung #cosphi #lf2',sp:1,cards:['l1','pcalc','l2','l3'],quiz:['ql1','ql2','ql3','ql4']},
+{id:'leitungen',v:'leitungen-dimensionieren',h:'1,5 oder 2,5 mm²?',sub:'Ib ≤ In ≤ Iz, Spannungsfall, Verlegeart',cap:'#leitungen #querschnitt #sperrfach',sp:1,cards:['d1','vdrop','d2'],quiz:['qd1','qd2','qd3','qd4']},
+{id:'netze',v:'netzsysteme-tn-tt',h:'TN-C, TN-S, TT?',sub:'Netzsysteme und warum IT-Anlagen TN-S wollen',cap:'#netzsysteme #tns #sperrfach',sp:1,cards:['n1','n2','n3'],quiz:['qn1','qn2','qn3','qn4']},
+{id:'fi',v:'fi-rettet-dein-leben',h:'Warum der FI dein Leben rettet',sub:'Körperstrom, LS und FI, Schutzklassen',cap:'#fi #rcd #sperrfach',sp:1,cards:['body','fi','sk'],quiz:['q5','q8','q6']},
+{id:'plaene',v:'plaene-schaltzeichen',h:'Pläne lesen wie ein Profi',sub:'Installations-, Übersichts- und Stromlaufplan, Schaltzeichen, Aderfarben',cap:'#schaltplan #schaltzeichen #sperrfach',sp:1,cards:['pl1','pl2','pl3','pl4'],quiz:['qp1','qp2','qp3','qp4']},
+{id:'pruefen',v:'pruefen-vde-0701-0702',h:'Geräte prüfen nach VDE 0701-0702',sub:'Prüfablauf, Grenzwerte, wer prüfen darf',cap:'#vde0701 #pruefen #sperrfach',sp:1,cards:['v1','vseq','v2'],quiz:['qv1','qv2','qv3','qv4']},
+{id:'regeln',v:'5-sicherheitsregeln',h:'Die 5 Sicherheitsregeln',sub:'Freischalten bis Abdecken, plus Sortierspiel',cap:'#5regeln #vde0105 #sperrfach',sp:1,cards:['rules','sperr'],quiz:['q9','q10']},
+{id:'erstehilfe',v:'erste-hilfe-stromunfall',h:'Stromunfall: Was jetzt?',sub:'Eigenschutz, Rettungskette, Wiederbelebung',cap:'#erstehilfe #stromunfall',cards:['h1','hseq','h2'],quiz:['qh1','qh2','qh3']},
+{id:'usv',v:'usv-gesicherte-versorgung',h:'Stromausfall? Server läuft.',sub:'USV-Typen, USV dimensionieren, Redundanz, EMV',cap:'#usv #lf10 #sperrfach',sp:1,cards:['u1','usvcalc','u2','u3'],quiz:['qu1','qu2','qu3']},
+{id:'schaltung',g:'et',v:'reihe-parallel',h:'Reihe oder parallel?',sub:'Widerstände zusammenfassen, Ströme und Spannungen',cap:'#reihenschaltung #parallelschaltung #lf2',cards:['rp1','rpcalc'],quiz:['qrp1','qrp2','qrp3']},
+{id:'kirchhoff',g:'et',v:'kirchhoff-regeln',h:'Kirchhoff und Spannungsteiler',sub:'Knotenregel, Maschenregel, Spannungsteiler',cap:'#kirchhoff #spannungsteiler #lf2',cards:['kh1','kh2'],quiz:['qkh1','qkh2','qkh3']},
+{id:'wechsel',g:'et',v:'wechselstrom-230v',h:'230 V? Eigentlich 325 V.',sub:'Sinus, Effektivwert, Scheitelwert, 50 Hz',cap:'#wechselstrom #effektivwert #lf2',cards:['ac1','ac2'],quiz:['qac1','qac2','qac3']},
+{id:'dreh',g:'et',v:'drehstrom-400v',h:'Drehstrom: 400 V aus 3 × 230 V',sub:'L1, L2, L3, Leiterspannung, √3, CEE',cap:'#drehstrom #400v #sperrfach',sp:1,cards:['ds1','ds2'],quiz:['qds1','qds2','qds3']},
+{id:'farben',g:'et',v:'leiterfarben',h:'Welche Ader ist was?',sub:'PE, N, L1–L3 und warum du trotzdem misst',cap:'#aderfarben #schutzleiter #sperrfach',sp:1,cards:['fa1'],quiz:['qfa1','qfa2','qfa3']},
+{id:'sklassen',g:'et',v:'schutzklassen',h:'Schutzklasse I, II, III',sub:'Schutzleiter, doppelte Isolierung, Schutzkleinspannung',cap:'#schutzklassen #vde #sperrfach',sp:1,cards:['sc1'],quiz:['qsc1','qsc2','qsc3']},
+{id:'ipcode',g:'et',v:'ip-schutzarten',h:'IP44, IP67? Schutzarten',sub:'Fremdkörper- und Wasserschutz lesen',cap:'#ipschutzart #ip67 #lf7',cards:['ipc1'],quiz:['qip1','qip2','qip3']},
+{id:'lss',g:'et',v:'ls-schalter-b-c',h:'B16 oder C16?',sub:'Leitungsschutzschalter, Auslöser, Kennlinien',cap:'#lsschalter #sicherung #sperrfach',sp:1,cards:['ls1'],quiz:['qls1','qls2','qls3']},
+{id:'abschalt',g:'et',v:'abschaltbedingung',h:'Schaltet die Sicherung schnell genug?',sub:'Schleifenimpedanz, 0,4 s, Zs · Ia ≤ U0',cap:'#schleifenimpedanz #vde0100 #sperrfach',sp:1,cards:['zs1','zscalc'],quiz:['qzs1','qzs2','qzs3']},
+{id:'potaus',g:'et',v:'potentialausgleich',h:'Potentialausgleich',sub:'Haupterdungsschiene, 6 mm², Datenleitungsschirme',cap:'#potentialausgleich #erdung #sperrfach',sp:1,cards:['pa1'],quiz:['qpa1','qpa2','qpa3']},
+{id:'messen',g:'et',v:'multimeter-messen',h:'Multimeter richtig anschließen',sub:'U, I, R messen, CAT II bis IV',cap:'#messen #multimeter #sperrfach',sp:1,cards:['ms1','ms2'],quiz:['qms1','qms2','qms3']},
+{id:'kondi',g:'et',v:'kondensator',h:'Der Kondensator',sub:'Kapazität, τ = R · C, Elkos',cap:'#kondensator #elko #lf2',cards:['ko1'],quiz:['qko1','qko2','qko3']},
+{id:'netzteil',g:'et',v:'netzteil-trafo',h:'Wie wird 230 V zu 12 V?',sub:'Trafo, Gleichrichter, Glättung, Schaltnetzteil',cap:'#netzteil #trafo #lf2',cards:['nt1','nt2'],quiz:['qnt1','qnt2','qnt3']},
+{id:'akku',g:'et',v:'akku-kapazitaet',h:'Wie lange hält die USV?',sub:'Ah, Wh, Reihe und parallel, Laufzeit',cap:'#akku #usv #sperrfach',sp:1,cards:['ak1','akcalc'],quiz:['qak1','qak2','qak3']},
+{id:'led',g:'et',v:'led-vorwiderstand',h:'LED und Vorwiderstand',sub:'Diode, Flussspannung, R berechnen',cap:'#diode #led #lf7',cards:['ld1','ldcalc'],quiz:['qld1','qld2','qld3']},
+{id:'spd',g:'et',v:'ueberspannungsschutz',h:'Überspannungsschutz',sub:'Typ 1, 2, 3 und Datenleitungen',cap:'#überspannung #spd #sperrfach',sp:1,cards:['sp1'],quiz:['qsp1','qsp2','qsp3']},
+{id:'efk',g:'et',v:'elektrofachkraft',h:'Darfst du das überhaupt?',sub:'Laie, EuP, Elektrofachkraft, DGUV V3',cap:'#elektrofachkraft #dguvv3 #sperrfach',sp:1,cards:['efk1'],quiz:['qef1','qef2','qef3']},
+{id:'lf1',g:'it',lf:'LF 1',v:'lf1-azubi-rechte',h:'Azubi: Rechte und Pflichten',sub:'BBiG, Probezeit, Rechtsformen, Betriebsrat und JAV',cap:'#lf1 #ausbildung #bbig',cards:['a1','a2','a3'],quiz:['qa1','qa2','qa3']},
+{id:'lf3',g:'it',lf:'LF 3',v:'lf3-ip-adressen',h:'IP-Adressen und Subnetze',sub:'IPv4, Präfix, Hosts rechnen, MAC, DHCP, DNS',cap:'#lf3 #ipv4 #subnetting',cards:['ip1','subcalc','ip2'],quiz:['qi1','qi2','qi3','qi4']},
+{id:'lf4',g:'it',lf:'LF 4',v:'lf4-schutzbedarf',h:'Schutzbedarf und Schutzziele',sub:'Vertraulichkeit, Integrität, Verfügbarkeit, BSI, DSGVO',cap:'#lf4 #itsicherheit #bsi',cards:['sb1','sb2','sb3'],quiz:['qs1','qs2','qs3']},
+{id:'lf5',g:'it',lf:'LF 5',v:'lf5-datenbanken-sql',h:'Datenbanken und SQL',sub:'Tabellen, Schlüssel, Normalisierung, SELECT & Co.',cap:'#lf5 #sql #datenbank',cards:['db1','db2'],quiz:['qb1','qb2','qb3']},
+{id:'lf6',g:'it',lf:'LF 6',v:'lf6-serviceanfragen',h:'Serviceanfragen bearbeiten',sub:'Tickets, Priorität, Support-Level, Incident vs. Problem',cap:'#lf6 #support #itil',cards:['sv1','sv2'],quiz:['qv5','qv6','qv7']},
+{id:'lf7',g:'it',lf:'LF 7',v:'lf7-sensoren-aktoren',h:'Sensoren, Aktoren, CPS',sub:'EVA-Prinzip, Signale, Energiebedarf',cap:'#lf7 #iot #cps',cards:['cp1','cp2','cp3'],quiz:['qc1','qc2','qc3']},
+{id:'lf8',g:'it',lf:'LF 8',v:'lf8-datenformate-api',h:'Datenformate und APIs',sub:'CSV, XML, JSON, REST, Statuscodes',cap:'#lf8 #api #json',cards:['df1','df2'],quiz:['qf1','qf2','qf3']},
+{id:'lf9',g:'it',lf:'LF 9',v:'lf9-vlan-netzwerke',h:'VLANs, Kabel, IPv6',sub:'Netze trennen, Verkabelung, PoE, IPv6',cap:'#lf9 #vlan #netzwerk',cards:['nw1','nw2','nw3'],quiz:['qw1','qw2','qw3']},
+{id:'lf11',g:'it',lf:'LF 11',v:'lf11-backup-betrieb',h:'Backup und sicherer Betrieb',sub:'3-2-1-Regel, Backup-Arten, Monitoring, Patches',cap:'#lf11 #backup #betrieb',cards:['bk1','bk2'],quiz:['qk1','qk2','qk3']},
+{id:'lf12',g:'it',lf:'LF 12',v:'lf12-instandhaltung',h:'Instandhaltung planen',sub:'DIN 31051, Fehlersuche, Strategien',cap:'#lf12 #instandhaltung',cards:['ih1','ihseq','ih2'],quiz:['qm1','qm2','qm3']},
+{id:'pc',g:'it',lf:'LF 2',v:'pc-komponenten',h:'Kunde will neuen PC',sub:'CPU, RAM, SSD, Netzteil auswählen',cap:'#hardware #pc #lf2',cards:['pc1'],quiz:['qpc1','qpc2','qpc3']},
+{id:'zahlen',g:'it',lf:'LF 3',v:'binaer-hex',h:'Binär und Hex ohne Panik',sub:'Bits, Bytes, Hexadezimal umrechnen',cap:'#binär #hex #lf3',cards:['bh1','bhcalc'],quiz:['qbh1','qbh2','qbh3']},
+{id:'osi',g:'it',lf:'LF 3',v:'osi-modell',h:'Das OSI-Modell',sub:'7 Schichten, Switch, Router, Fehlersuche',cap:'#osi #netzwerk #lf3',cards:['osi1'],quiz:['qos1','qos2','qos3']},
+{id:'tcpudp',g:'it',lf:'LF 3',v:'tcp-udp-ports',h:'TCP, UDP und Ports',sub:'Handshake, Ports, die du kennen musst',cap:'#tcp #udp #ports',cards:['tu1'],quiz:['qtu1','qtu2','qtu3']},
+{id:'passwort',g:'it',lf:'LF 4',v:'passwort-2fa',h:'Passwörter und 2FA',sub:'Lange Passwörter, Passwortmanager, zwei Faktoren',cap:'#itsicherheit #2fa #lf4',cards:['pw1'],quiz:['qpw1','qpw2','qpw3']},
+{id:'dsgvo',g:'it',lf:'LF 4',v:'dsgvo-basics',h:'DSGVO in 40 Sekunden',sub:'Personenbezogene Daten, Grundsätze, 72 h',cap:'#dsgvo #datenschutz #lf4',cards:['dg1'],quiz:['qdg1','qdg2','qdg3']},
+{id:'wlan',g:'it',lf:'LF 9',v:'wlan-basics',h:'WLAN lahm?',sub:'2,4 und 5 GHz, Kanäle, Wi-Fi-Standards, WPA3',cap:'#wlan #wifi #lf9',cards:['wl1'],quiz:['qwl1','qwl2','qwl3']},
+{id:'virt',g:'it',lf:'LF 11',v:'virtualisierung',h:'10 Server in einer Kiste',sub:'Hypervisor, Snapshots, IaaS, PaaS, SaaS',cap:'#virtualisierung #cloud #lf11',cards:['vm1','vm2'],quiz:['qvm1','qvm2','qvm3']}
+];
+MODS.forEach(m=>CARDS.push({id:'v-'+m.id,k:'vid',th:'v',v:m.v,h:m.h,cap:m.cap,sp:m.sp,mod:m.id}));
+let st={xp:0,xpq:{},ans:{},like:{},save:{},ord:[],lab:{u:12,r:24},cost:{w:450,h:4,p:0.35}};
+try{const s=JSON.parse(localStorage.getItem('etektok1')||'null');if(s&&typeof s==='object')st=Object.assign(st,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('etektok1',JSON.stringify(st))}catch(e){}};
+const fmt=(n,d=2)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
+const nb=t=>typeof t==='string'?t.replace(/(\d) (V|A|Ω|W|mA|h|kWh|€|%)(?![\wÀ-ÿ])/g,'$1\u00a0$2'):t;
+CARDS.forEach(c=>{['h','ex'].forEach(k=>c[k]=nb(c[k]));if(c.p)c.p=c.p.map(nb);if(c.o)c.o=c.o.map(nb)});
+const ev=(n,d)=>{try{window.ETT&&window.ETT.event(n,d)}catch(e){}};
+const qTopic={};MODS.forEach(m=>m.quiz.forEach(id=>qTopic[id]=m.id));
+let seen=null;const seenStart=c=>{seenEnd();if(!c)return;seen={c,t:Date.now()};ev('view',{topic:c.mod||c.id,card:c.id})};
+const seenEnd=()=>{if(seen){ev('leave',{topic:seen.c.mod||seen.c.id,card:seen.c.id,ms:Date.now()-seen.t});seen=null}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)seenEnd();else if(filter==='all'&&!document.getElementById('lp').classList.contains('on'))seenStart(list[cur])});
+const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));const modById=Object.fromEntries(MODS.map(m=>[m.id,m]));
+const feed=document.getElementById('feed'),top=document.getElementById('top');
+let filter='all',list=[],cur=0;
+
+const SOC=()=>window.ETT&&window.ETT.social;
+const IC_CMT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+const IC_SHR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>';
+const IC_SND={off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>',on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'};
+let sound=false;
+const rail=c=>c.k==='intro'||c.k==='end'||c.k==='empty'?'':`<aside class="rail">
+<button class="rb" data-act="like" aria-pressed="${!!st.like[c.id]}"><i>${IC.bolt}</i><span data-lc="${c.id}">${SOC()?SOC().label(c.id,'like'):'Gecheckt'}</span></button>
+${c.k==='vid'?'':`<button class="rb" data-act="save" aria-pressed="${!!st.save[c.id]}"><i>${IC.mark}</i><span>Merken</span></button>`}
+${c.k==='vid'?`<button class="rb" data-act="snd" aria-pressed="${sound}"><i>${sound?IC_SND.on:IC_SND.off}</i><span>Ton</span></button><button class="rb" data-act="learn"><i>${IC.book}</i><span>Lernen</span></button>${SOC()?`<button class="rb" data-act="cmt"><i>${IC_CMT}</i><span data-cc="${c.id}">${SOC().label(c.id,'cmt')}</span></button><button class="rb" data-act="share"><i>${IC_SHR}</i><span>Teilen</span></button>`:''}`:''}
+${c.more&&c.k!=='vid'?`<button class="rb" data-act="more"><i>${IC.q}</i><span>Mehr</span></button>`:''}</aside>`;
+
+const quizHTML=c=>{const a=st.ans[c.id],d=a!==undefined;
+return `<div class="opts">${c.o.map((t,i)=>`<button class="opt${d&&i===c.a?' ok':''}${d&&i===a&&a!==c.a?' bad':''}" data-act="ans" data-i="${i}"${d?' disabled':''}>${t}</button>`).join('')}</div><p class="fb" aria-live="polite">${d?(a===c.a?'<b>Richtig, +10 XP.</b> ':'<b>Knapp daneben.</b> ')+c.ex:''}</p>`};
+
+const orderHTML=()=>{const o=st.ord||[],done=o.length===5;
+return `<ol class="slots">${RULES.map((r,i)=>`<li class="${i<o.length?'f':''}">${i<o.length?r:''}</li>`).join('')}</ol>
+${done?'<p class="fb"><b>Sauber, alle fünf in Reihenfolge. +20 XP.</b></p>':`<p class="fb">Tipp die Regeln in der richtigen Reihenfolge an.</p><div class="pool">${SHUF.filter(i=>!o.includes(i)).map(i=>`<button data-act="ord" data-i="${i}">${RULES[i]}</button>`).join('')}</div>`}`};
+
+const stats=()=>{const qs=MODS.flatMap(m=>m.quiz).map(id=>byId[id]);const ok=qs.filter(c=>st.ans[c.id]===c.a).length;const n=Object.values(st.save).filter(Boolean).length;
+return {ok,tot:qs.length,saved:n}};
+
+function inner(c){
+  const cap=`<div class="cap">${c.cap||''}</div>`;
+  if(c.k==='intro')return `<div class="pic">${PIC.intro}</div><div class="body" style="padding-right:0"><h1>E-TekTok</h1><p>E-Technik in Häppchen. Wisch durch die Videos, tipp auf „Mehr Info“ für die Lernseite mit Quiz. Unter „Quiz“ checkst du dein ganzes Wissen.</p><button class="btn inst" data-act="install">📲 Als App installieren</button><div class="hint">${IC.up}Wisch hoch</div></div>${cap}`;
+  if(c.k==='empty')return `<div class="pic">${S(`<path class="mk" d="M120 30h80v150l-40-30-40 30z" stroke-width="6"/>`)}</div><div class="body" style="padding-right:0"><h2>Noch nix gemerkt</h2><p>Tipp bei einer Karte aufs Lesezeichen. Hier landet dann alles, was du nochmal sehen willst.</p></div>`;
+  if(c.k==='end'){const s=stats();return `<div class="body" style="padding-right:0;margin-top:auto"><span class="tag">Feed durch</span><h2>Stark, du hast alles gesehen.</h2><div class="stats"><div><b>${s.ok}/${s.tot}</b><span>Quiz richtig</span></div><div><b>${st.xp}</b><span>XP</span></div><div><b>${MODS.length}</b><span>Themen</span></div></div><p>Unter „Themen“ findest du alles nach Bereichen sortiert, unter „Quiz“ checkst du dein Wissen.</p><div class="row"><button class="btn" data-act="tab" data-f="quiz">Zum Quiz-Check</button><button class="btn ghost" data-act="top">Nach oben</button></div></div><div style="flex:1"></div>${cap}`}
+  if(c.k==='vid')return `<video src="videos/${c.v}.mp4" poster="videos/${c.v}.jpg" playsinline loop preload="metadata"${sound?'':' muted'} data-act="vtap" aria-label="${c.h}"></video><div class="vbar"><span></span></div><div class="cap"><b>${c.h}</b>${c.cap||''}<button class="go" data-act="learn">Mehr Info · Lernen + Quiz</button></div>${rail(c)}`;
+  let pic='',mid='';
+  if(c.k==='info')pic=c.emo?`<div class="emo" aria-hidden="true">${c.emo}</div>`:PIC[c.pic];
+  if(c.k==='lab')pic=PIC.bulb;
+  if(c.k==='bars')pic=`<div class="bars">${[['0,5 mA','spürbar, kribbelt',10],['10 mA','Loslassgrenze: Muskeln verkrampfen',32],['30 mA','hier schaltet der FI ab',58],['50 mA','Herzkammerflimmern möglich: Lebensgefahr',92]].map((b,i)=>`<div class="bar${i===3?' hot':''}"><b>${b[0]}</b><div><span style="width:${b[2]}%"></span><em>${b[1]}</em></div></div>`).join('')}</div>`;
+  if(c.k==='cost')pic=`<div class="ro"><div class="big" data-o="eur"></div><small data-o="kwh"></small></div>`;
+  if(c.k==='calc'){const v=st[c.id]||(st[c.id]=Object.fromEntries(c.inputs.map(x=>[x.k,x.d])));
+    pic=`<div class="ro"><div class="big" data-o="big"></div><small data-o="small"></small></div>`;
+    mid=`<div class="lab">${c.inputs.map(x=>`<label for="${c.id}_${x.k}">${x.l} <b data-o="${x.k}"></b></label><input id="${c.id}_${x.k}" type="range" min="${x.min}" max="${x.max}" step="${x.s}" value="${v[x.k]}" data-k="${c.id}.${x.k}">`).join('')}</div>`}
+  if(c.k==='seq'){const o=(st.seq||(st.seq={}))[c.id]||[],done=o.length===c.items.length;
+    return `<div style="flex:1"></div><div class="body"><span class="tag">${c.tag} · +20 XP</span><h2>${c.h}</h2><ol class="slots">${c.items.map((r,i)=>`<li class="${i<o.length?'f':''}">${i<o.length?r:''}</li>`).join('')}</ol>${done?'<p class="fb"><b>Sauber, alles in der richtigen Reihenfolge. +20 XP.</b></p>':`<p class="fb">Tipp in der richtigen Reihenfolge an.</p><div class="pool">${c.shuf.filter(i=>!o.includes(i)).map(i=>`<button data-act="sq" data-i="${i}">${c.items[i]}</button>`).join('')}</div>`}</div>${cap}${rail(c)}`}
+  if(c.k==='quiz')return `<div style="flex:1"></div><div class="body"><span class="tag">Quiz · +10 XP</span><h2 class="q">${c.h}</h2>${quizHTML(c)}</div>${cap}${rail(c)}`;
+  if(c.k==='order')return `<div style="flex:1"></div><div class="body"><span class="tag">${c.tag} · +20 XP</span><h2>${c.h}</h2>${orderHTML()}</div>${cap}${rail(c)}`;
+  if(c.k==='lab'){const l=st.lab;mid=`<div class="ro" style="text-align:left"><span class="big" data-o="i"></span><small data-o="pw"></small></div><div class="lab"><label for="lu">Spannung U <b data-o="u"></b></label><input id="lu" type="range" min="1" max="24" step="0.5" value="${l.u}" data-k="lab.u"><label for="lr">Widerstand R <b data-o="r"></b></label><input id="lr" type="range" min="2" max="200" step="1" value="${l.r}" data-k="lab.r"></div>`}
+  if(c.k==='cost'){const k=st.cost;mid=`<div class="lab"><label for="cw">Leistung <b data-o="w"></b></label><input id="cw" type="range" min="50" max="800" step="10" value="${k.w}" data-k="cost.w"><label for="ch">Stunden pro Tag <b data-o="h"></b></label><input id="ch" type="range" min="1" max="16" step="1" value="${k.h}" data-k="cost.h"><label for="cp">Preis pro kWh in € <input class="num" id="cp" type="number" min="0.05" max="1.5" step="0.01" value="${k.p}" data-k="cost.p" inputmode="decimal"></label></div>`}
+  const ps=(c.p||[]).map(t=>`<p>${t}</p>`).join('');
+  return `<div class="pic">${pic}</div><div class="body"><span class="tag">${c.tag}</span><h2>${c.h}</h2>${ps}${mid}</div>${cap}${rail(c)}`;
+}
+
+function live(el,id){
+  const o=k=>el.querySelector(`[data-o="${k}"]`);
+  const cc=byId[id];if(cc&&cc.k==='calc'&&el){const v=st[id];cc.inputs.forEach(x=>{const b=o(x.k);if(b)b.textContent=x.f?x.f(v[x.k]):fmt(v[x.k],2)+(x.u?' '+x.u:'')});const r=cc.f(v);o('big').textContent=r[0];o('small').textContent=r[1];o('big').style.color=r[2]||''}
+  if(id==='lab'){const {u,r}=st.lab,i=u/r,p=u*i;
+    o('u').textContent=fmt(u,1)+' V';o('r').textContent=fmt(r,0)+' Ω';
+    o('i').textContent='I = '+(i<1?fmt(i*1000,0)+' mA':fmt(i,2)+' A');
+    o('pw').textContent='Leistung P = U · I = '+fmt(p,1)+' W';
+    const b=Math.min(1,p/30);el.querySelector('#glow').setAttribute('opacity',(b*.55).toFixed(2));el.querySelector('#glass').setAttribute('fill-opacity',(.12+b*.88).toFixed(2))}
+  if(id==='cost'){const {w,h,p}=st.cost,kwh=w*h*365/1000;
+    o('w').textContent=fmt(w,0)+' W';o('h').textContent=h+' h';
+    o('eur').textContent=fmt(Math.round(kwh*(p||0)),0)+' €';
+    o('kwh').textContent='pro Jahr · '+fmt(Math.round(kwh),0)+' kWh · W = P · t'}
+}
+
+// Feed-Reihenfolge: random | thema | lf | viral
+const SHUF_ORDER=MODS.map(m=>m.id).sort(()=>Math.random()-.5);
+const grp=m=>m.sp?0:m.g==='it'?2:1;
+const lfNum=m=>m.lf?parseInt(String(m.lf).replace(/\D/g,''))||99:100;
+function feedOrder(){const a=st.algo||'random',ix=Object.fromEntries(MODS.map((m,i)=>[m.id,i])),rnd=Object.fromEntries(SHUF_ORDER.map((id,i)=>[id,i]));
+  const by=f=>[...MODS].sort((x,y)=>f(x,y)||ix[x.id]-ix[y.id]);
+  if(a==='thema')return by((x,y)=>grp(x)-grp(y));
+  if(a==='lf')return by((x,y)=>lfNum(x)-lfNum(y));
+  if(a==='viral'&&SOC()&&SOC().trend)return [...MODS].sort((x,y)=>SOC().trend('v-'+y.id)-SOC().trend('v-'+x.id)||rnd[x.id]-rnd[y.id]);
+  return MODS.map(m=>m).sort((x,y)=>rnd[x.id]-rnd[y.id])}
+function setAlgo(a){if(a==='viral'&&!SOC()){toast('Viral gibt’s, sobald du angemeldet bist');return}
+  st.algo=a;persist();seenEnd();render();if(filter==='all')seenStart(list[cur]);
+  toast({random:'Random-Mix',thema:'Nach Thema sortiert',lf:'Nach Lernfeld sortiert',viral:'Was gerade bei den anderen abgeht'}[a])}
+document.getElementById('algo').addEventListener('click',e=>{const b=e.target.closest('[data-algo]');if(b)setAlgo(b.dataset.algo)});
+function render(){
+  list=[byId.intro,...feedOrder().map(m=>byId['v-'+m.id]),byId.end];
+  document.querySelectorAll('#algo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.algo===(st.algo||'random')));
+  feed.innerHTML=list.map(c=>`<section class="card t-${c.th}" data-id="${c.id}" aria-label="${(c.h||c.id).replace(/"/g,'')}">${inner(c)}</section>`).join('');
+  feed.querySelectorAll('.card').forEach(el=>{live(el,el.dataset.id);io.observe(el)});
+  feed.scrollTop=0;cur=0;setCur(0);
+}
+const more=c=>c.more?`<details><summary>Tiefer eintauchen</summary>${c.more}</details>`:'';
+function rerender(el){const c=byId[el.dataset.id];if(!c)return;el.innerHTML=inner(c)+(el.classList.contains('lc')?more(c):'');live(el,c.id)}
+function setCur(i){cur=i;const c=list[i]||{};top.dataset.t=c.th||'n';
+  document.getElementById('prog').style.width=((i+1)/list.length*100)+'%';
+  document.getElementById('xp').textContent=st.xp}
+const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const i=[...feed.children].indexOf(e.target);setCur(i);if(filter==='all'&&!lp.classList.contains('on'))seenStart(list[i]);if(e.target.dataset.id==='end')rerender(e.target)}
+  const v=e.target.querySelector('video');if(v){if(e.isIntersecting&&filter==='all'&&!lp.classList.contains('on')){v.muted=!sound;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}else v.pause()}}},{root:feed,threshold:.6});
+feed.addEventListener('timeupdate',e=>{const v=e.target;if(v.tagName!=='VIDEO'||!v.duration)return;const b=v.parentElement.querySelector('.vbar span');if(b)b.style.width=(v.currentTime/v.duration*100)+'%'},true);
+
+const toastEl=document.getElementById('toast');let tt;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1300)}
+function addXP(n){st.xp+=n;document.getElementById('xp').textContent=st.xp;toast('+'+n+' XP');persist()}
+
+const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim');
+let lastFocus=null;
+function openSheet(c){lastFocus=document.activeElement;document.getElementById('shH').textContent=c.h||'';document.getElementById('shB').innerHTML=c.more;sheet.classList.add('on');scrim.classList.add('on');document.getElementById('shX').focus()}
+function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on');if(lastFocus)lastFocus.focus()}
+document.getElementById('shX').addEventListener('click',closeSheet);scrim.addEventListener('click',closeSheet);
+
+function toggle(el,key){const id=el.dataset.id;st[key][id]=!st[key][id];persist();if(key==='like'&&SOC())SOC().like(id,st[key][id]);
+  const b=el.querySelector(`[data-act="${key}"]`);if(b)b.setAttribute('aria-pressed',st[key][id]);
+  if(key==='save')toast(st.save[id]?'Gemerkt':'Entfernt')}
+
+const app=document.getElementById('app'),panel=document.getElementById('panel'),lp=document.getElementById('lp');
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const el=b.closest('.card'),c=el?byId[el.dataset.id]:null,act=b.dataset.act;
+  if(act==='learn'){openLP(c.mod,'learn');return}
+  if(act==='open'){openLP(b.dataset.m,'learn');return}
+  if(act==='run'){openLP(b.dataset.m,'quiz');return}
+  if(act==='close'){closeLP();return}
+  if(act==='unk'){if(window.ETT&&ETT.unclear)ETT.unclear(b.dataset.m);return}
+  if(act==='install'){if(window.PWA)PWA.install();return}
+  if(act==='tab'){closeLP();showTab(b.dataset.f);return}
+  if(act==='watch'){closeLP();showTab('all');const i=list.findIndex(x=>x.mod===b.dataset.m);setTimeout(()=>feed.scrollTo({top:i*feed.clientHeight}),30);return}
+  if(act==='retry'){(lp.dataset.qs||'').split(',').forEach(id=>delete st.ans[id]);persist();openLP(lp.dataset.m,lp.dataset.mode,true);return}
+  if(act==='resetall'){st.ans={};st.ord=[];persist();showTab('quiz');toast('Alles zurückgesetzt');return}
+  if(!c)return;
+  if(act==='like'||act==='save')toggle(el,act);
+  else if(act==='cmt'){if(SOC()){pauseAll();SOC().comments(c.id,c.h)}}
+  else if(act==='share'){if(SOC())SOC().share(c.id,c.h)}
+  else if(act==='more')openSheet(c);
+  else if(act==='snd'||act==='vtap'){const v=el.querySelector('video');
+    if(act==='vtap'&&!v.paused&&sound){v.pause();return}
+    if(act==='vtap'&&v.paused){v.play().catch(()=>{});if(sound)return}
+    sound=act==='snd'?!sound:true;feed.querySelectorAll('video').forEach(x=>x.muted=!sound);
+    const r=el.querySelector('[data-act="snd"]');r.setAttribute('aria-pressed',sound);r.querySelector('i').innerHTML=sound?IC_SND.on:IC_SND.off;
+    if(sound&&v.paused)v.play().catch(()=>{});toast(sound?'Ton an':'Ton aus')}
+  else if(act==='ans'){if(st.ans[c.id]!==undefined)return;const i=+b.dataset.i;st.ans[c.id]=i;persist();ev('quiz',{topic:qTopic[c.id],qid:c.id,correct:i===c.a,answer:i});if(i===c.a&&!st.xpq[c.id]){st.xpq[c.id]=1;addXP(10)}rerender(el);updSum(true)}
+  else if(act==='sq'){const i=+b.dataset.i,S=st.seq||(st.seq={}),o=S[c.id]||(S[c.id]=[]);
+    if(c.items[o.length]===c.items[i]){o.push(i);persist();if(o.length===c.items.length)addXP(20);rerender(el);const n=el.querySelector('.pool button');if(n)n.focus()}
+    else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast('Nope, da fehlt noch was davor')}}
+  else if(act==='ord'){const i=+b.dataset.i,o=st.ord||(st.ord=[]);
+    if(i===o.length){o.push(i);persist();if(o.length===5)addXP(20);rerender(el);const n=el.querySelector('.pool button');if(n)n.focus()}
+    else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast('Nope, da fehlt noch was davor')}}
+  else if(act==='top')feed.scrollTo({top:0,behavior:'smooth'});
+  else if(act==='reset'){st.ans={};st.ord=[];st.xp=0;persist();render();toast('Neustart')}
+});
+app.addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k)return;const [g,f]=k.split('.');const v=parseFloat(String(e.target.value).replace(',','.'));
+  if(!isFinite(v))return;st[g][f]=v;persist();live(e.target.closest('.card'),g)});
+feed.addEventListener('dblclick',e=>{
+  if(e.target.closest('button,input,label,.opts,.pool,.lab'))return;
+  const el=e.target.closest('.card');if(!el||!el.querySelector('[data-act="like"]'))return;
+  if(!st.like[el.dataset.id])toggle(el,'like');
+  const r=el.getBoundingClientRect(),bu=document.createElement('div');bu.className='burst';bu.innerHTML=IC.bolt;
+  bu.style.left=(e.clientX-r.left)+'px';bu.style.top=(e.clientY-r.top)+'px';el.appendChild(bu);setTimeout(()=>bu.remove(),750)});
+
+function go(d){const n=Math.max(0,Math.min(list.length-1,cur+d));feed.scrollTo({top:n*feed.clientHeight,behavior:'smooth'})}
+document.getElementById('prev').addEventListener('click',()=>go(-1));
+document.getElementById('next').addEventListener('click',()=>go(1));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&sheet.classList.contains('on')){closeSheet();return}
+  if(e.key==='Escape'&&lp.classList.contains('on')){closeLP();return}
+  if(lp.classList.contains('on')||filter!=='all')return;
+  if(e.target.matches('input')||sheet.classList.contains('on'))return;
+  if(['ArrowDown','PageDown','j',' '].includes(e.key)){e.preventDefault();go(1)}
+  else if(['ArrowUp','PageUp','k'].includes(e.key)){e.preventDefault();go(-1)}});
+
+document.querySelectorAll('.tabs button').forEach(t=>t.addEventListener('click',()=>{closeLP();showTab(t.dataset.f)}));
+
+function vids(){return [...feed.querySelectorAll('video')]}
+function pauseAll(){vids().forEach(v=>v.pause())}
+function playCur(){const el=feed.children[cur],v=el&&el.querySelector('video');if(v&&filter==='all'&&!lp.classList.contains('on')){v.muted=!sound;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}}
+const modProg=m=>{const ok=m.quiz.filter(id=>st.ans[id]===byId[id].a).length,done=m.quiz.filter(id=>st.ans[id]!==undefined).length;return {ok,done,n:m.quiz.length}};
+const allQ=()=>MODS.flatMap(m=>m.quiz);
+const wrongQ=()=>allQ().filter(id=>st.ans[id]!==undefined&&st.ans[id]!==byId[id].a);
+const esc=t=>String(t).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
+const tile=m=>{const p=modProg(m);return `<button class="tile" data-act="open" data-m="${m.id}"><img src="videos/${m.v}.jpg" alt="" loading="lazy"><div><b>${m.h}${m.sp?'<i class="spb">Sperrfach</i>':''}</b><span>${m.lf?m.lf+' · ':''}${m.sub}</span><em>${p.ok}/${p.n} Quizfragen richtig</em><div class="meter"><span style="width:${p.ok/p.n*100}%"></span></div></div></button>`};
+function themenHTML(){return `<span class="tag">Themen</span><h2>Tiefer reingehen</h2><p>Jedes Thema: Video, interaktive Lernseite, Quiz am Ende.</p><h3 class="grp">Sperrfach: Anbindung an die Stromversorgung</h3>${MODS.filter(m=>m.g!=='it'&&m.sp).map(tile).join('')}<h3 class="grp">E-Technik-Grundlagen</h3>${MODS.filter(m=>m.g!=='it'&&!m.sp).map(tile).join('')}<h3 class="grp">Weitere Lernfelder</h3>${MODS.filter(m=>m.g==='it').map(tile).join('')}`}
+function quizPanelHTML(){const a=allQ(),ok=a.filter(id=>st.ans[id]===byId[id].a).length,done=a.filter(id=>st.ans[id]!==undefined).length,w=wrongQ().length;
+  return `<span class="tag">Wissens-Check</span><h2>Was sitzt schon?</h2><div class="qbig">${ok}<span style="font-size:.45em;opacity:.6"> / ${a.length} richtig</span></div><div class="meter"><span style="width:${ok/a.length*100}%"></span></div><p style="color:var(--mute);margin:0">${done} von ${a.length} Fragen beantwortet · ${st.xp} XP</p>
+  <div class="qrow"><button class="btn" data-act="run" data-m="all">Alle Fragen</button><button class="btn ghost" data-act="run" data-m="sperr">Nur Sperrfach</button><button class="btn ghost" data-act="run" data-m="wrong"${w?'':' disabled'}>Fehler wiederholen (${w})</button></div>
+  <h3 style="margin:26px 0 4px;font-size:20px">Nach Thema</h3>${MODS.map(m=>{const p=modProg(m);return `<div class="mrow"><div><b>${m.h}</b>${m.sp?'<i class="spb">Sperrfach</i>':''}<div class="meter"><span style="width:${p.ok/p.n*100}%"></span></div><small>${p.ok}/${p.n} richtig · ${p.done}/${p.n} beantwortet</small></div><button class="btn ghost" data-act="run" data-m="${m.id}">Quiz</button></div>`}).join('')}
+  <div class="qrow" style="margin-top:24px"><button class="btn ghost" data-act="resetall">Antworten zurücksetzen</button></div>`}
+function showTab(f){filter=f;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.f===f));document.getElementById('algo').classList.toggle('off',f!=='all');
+  if(f==='all'){panel.classList.remove('on');top.dataset.t=(list[cur]||{}).th||'n';playCur();seenStart(list[cur]);return}
+  seenEnd();pauseAll();panel.innerHTML=f==='themen'?themenHTML():quizPanelHTML();panel.classList.add('on');panel.scrollTop=0;top.dataset.t='p'}
+const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
+function openLP(mid,mode,keep){
+  let qs,title,cards=[],m=modById[mid],intro='';
+  if(mode==='learn'){qs=m.quiz;title=m.h;cards=m.cards;
+    intro=`<div class="lpi"><img src="videos/${m.v}.jpg" alt=""><div><p>${m.sub}</p><button class="btn" data-act="watch" data-m="${m.id}">Video nochmal</button> <button class="btn unk" data-act="unk" data-m="${m.id}">🤔 Versteh ich nicht</button></div></div>`}
+  else{qs=mid==='all'?allQ():mid==='sperr'?MODS.filter(x=>x.sp).flatMap(x=>x.quiz):mid==='wrong'?wrongQ():m.quiz;
+    title=mid==='all'?'Alle Fragen':mid==='sperr'?'Sperrfach-Check':mid==='wrong'?'Fehler wiederholen':'Quiz: '+m.h;
+    if(mid==='wrong'&&!keep)qs.forEach(id=>delete st.ans[id])}
+  lp.dataset.qs=qs.join(',');lp.dataset.m=mid;lp.dataset.mode=mode;
+  lp.innerHTML=`<header class="lph"><button class="back" data-act="close" aria-label="Zurück">${BACK}</button><h3>${esc(title)}</h3>${m&&m.sp?'<i class="spb">Sperrfach</i>':''}<span class="bar2" id="lpbar"></span></header>${intro}
+  ${cards.map(id=>{const c=byId[id];return `<section class="card lc t-${c.th}" data-id="${id}">${inner(c)}${more(c)}</section>`}).join('')}
+  <h3 class="qh">${mode==='learn'?'Quiz: Sitzt es?':'Los geht’s'}</h3><p>${qs.length} Fragen · +10 XP pro richtiger Antwort beim ersten Mal</p>
+  ${qs.map(id=>`<section class="card lc t-y" data-id="${id}">${inner(byId[id])}</section>`).join('')}<div class="sum" id="lpsum"></div>
+  ${m?`<div class="unkbox unk"><p>Irgendwas unklar geblieben?</p><button class="btn ghost" data-act="unk" data-m="${m.id}">🤔 Versteh ich nicht</button></div>`:''}`;
+  lp.querySelectorAll('.card').forEach(el=>live(el,el.dataset.id));
+  seenEnd();if(mode==='learn'){ev('learn_open',{topic:mid});lp.dataset.done='';lpT=Date.now()}
+  updSum();pauseAll();lp.classList.add('on');lp.scrollTop=0;setTimeout(()=>{const x=lp.querySelector('.back');if(x)x.focus({preventScroll:true})},300)}
+function updSum(fresh){const sm=document.getElementById('lpsum');if(!sm)return;const qs=(lp.dataset.qs||'').split(',').filter(Boolean);
+  const done=qs.filter(id=>st.ans[id]!==undefined).length,ok=qs.filter(id=>st.ans[id]===byId[id].a).length;
+  if(fresh&&done===qs.length)ev('quiz_done',{topic:lp.dataset.m,score:ok,total:qs.length});
+  sm.innerHTML=done<qs.length?`<b>${done}/${qs.length} beantwortet</b><p style="margin:6px 0 0">Beantworte alle Fragen, dann siehst du dein Ergebnis.</p>`
+   :`<div class="qbig">${ok}/${qs.length}</div><p style="margin:6px 0 0;font-size:17px">${ok===qs.length?'Alles richtig. Stark!':ok>=qs.length/2?'Gut dabei. Die Fehler kannst du direkt nochmal machen.':'Da geht noch was. Nochmal durchlesen und neu versuchen.'}</p><div class="row"><button class="btn" data-act="retry">Nochmal</button><button class="btn ghost" data-act="tab" data-f="quiz">Zum Wissens-Check</button><button class="btn ghost" data-act="close">Zurück</button></div>`}
+let lpT=0;
+function closeLP(){if(!lp.classList.contains('on'))return;lp.classList.remove('on');if(lp.dataset.mode==='learn')ev('learn_done',{topic:lp.dataset.m,ms:Date.now()-lpT,read:lp.dataset.done==='1'});if(filter==='all')seenStart(list[cur]);if(filter!=='all')showTab(filter);else playCur()}
+lp.addEventListener('scroll',()=>{if(lp.scrollTop+lp.clientHeight>=lp.scrollHeight*0.9)lp.dataset.done='1';const b=document.getElementById('lpbar');if(b)b.style.width=(lp.scrollTop/Math.max(1,lp.scrollHeight-lp.clientHeight)*100)+'%'});
+
+window.ETT_APP={modById,byId,goCard:id=>{closeLP();closeSheet&&sheet.classList.contains('on')&&closeSheet();showTab('all');const i=list.findIndex(x=>x.id===id);if(i>=0)setTimeout(()=>feed.scrollTo({top:i*feed.clientHeight}),30)}};
+// Likes/Kommentare/Teilen erscheinen, sobald man eingeloggt ist; Viral-Feed nach dem ersten Laden der Zahlen neu sortieren
+document.addEventListener('ett:ready',()=>{if(SOC()&&cur===0)render()});
+document.addEventListener('ett:counts',()=>{if((st.algo||'random')==='viral'&&cur===0&&filter==='all')render()});
+render();
+}
+</script>
+<script src="pwa.js"></script>
+<script src="tracking.js"></script>
+</body>
+</html>
