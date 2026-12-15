@@ -66,6 +66,35 @@ h1{font-size:clamp(44px,13vw,60px);font-stretch:125%}
 .algo.off{display:none}
 .xp{display:flex;align-items:center;gap:4px;font-weight:800;font-size:14px;padding:6px 10px;border-radius:99px;background:rgb(128 128 128/.22);white-space:nowrap}
 .xp svg{width:15px;height:15px;color:inherit}
+button.xp{border:0;color:inherit;font-family:inherit;cursor:pointer;min-height:36px}
+.me{position:fixed;inset:0;z-index:60;overflow:auto;background:radial-gradient(120% 60% at 50% 0%,#3b2a06 0%,#0e1013 60%);color:#f2efe8;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));opacity:0;pointer-events:none;transition:opacity .2s}
+.me.on{opacity:1;pointer-events:auto}
+.me-in{max-width:520px;margin:0 auto}
+.me-top{display:flex;justify-content:space-between;align-items:center}
+.me-top small{opacity:.7;font-weight:600}
+.me-x{width:40px;height:40px;border-radius:50%;border:0;background:rgb(255 255 255/.12);color:inherit;font-size:22px;cursor:pointer}
+.me-lv{text-align:center;margin:18px 0 6px}
+.me-ring{width:150px;height:150px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--volt) calc(var(--p)*1%),rgb(255 255 255/.12) 0)}
+.me-ring div{width:124px;height:124px;border-radius:50%;background:#14161a;display:grid;place-items:center;align-content:center}
+.me-ring b{font-size:52px;line-height:1;font-weight:900;font-stretch:120%}.me-ring span{font-size:12px;opacity:.7;font-weight:700;letter-spacing:.06em}
+.me-name{font-size:26px;font-weight:900;font-stretch:115%;margin:14px 0 2px}
+.me-next{opacity:.75;font-size:14px}
+.me-bar{height:10px;border-radius:99px;background:rgb(255 255 255/.12);margin:10px 0 0;overflow:hidden}.me-bar i{display:block;height:100%;background:var(--volt);border-radius:99px}
+.me-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
+.me-g div{background:rgb(255 255 255/.07);border-radius:16px;padding:14px}
+.me-g b{display:block;font-size:28px;font-weight:900;font-stretch:115%}.me-g span{font-size:13px;opacity:.75}
+.me-g .hot{background:linear-gradient(135deg,#ff7a18,#ffd23f);color:#16181b}.me-g .hot span{opacity:.85}
+.me h3{font-size:18px;margin:22px 0 10px}
+.me-b{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.me-b div{background:rgb(255 255 255/.07);border-radius:16px;padding:12px 8px;text-align:center;font-size:12px;font-weight:700;line-height:1.25}
+.me-b div i{display:block;font-style:normal;font-size:30px;margin-bottom:6px}
+.me-b .off{opacity:.35;filter:grayscale(1)}
+.me-b small{display:block;font-weight:500;opacity:.75;margin-top:3px}
+.me-m{display:grid;gap:8px}
+.me-m div{display:flex;align-items:center;gap:10px;font-size:14px}
+.me-m div span{flex:1}.me-m em{font-style:normal;opacity:.7;font-size:12px;white-space:nowrap}
+.me-m .mb{flex:0 0 90px;height:8px;border-radius:99px;background:rgb(255 255 255/.12);overflow:hidden}.me-m .mb i{display:block;height:100%;background:var(--volt)}
+.me-note{opacity:.6;font-size:12px;text-align:center;margin-top:22px}
 .prog{position:absolute;left:0;top:0;height:3px;background:currentColor;transition:width .25s;opacity:.8}
 .opts{display:grid;gap:10px;margin-top:14px}
 .opt{min-height:52px;border-radius:14px;border:2px solid currentColor;background:transparent;color:inherit;font-size:17px;font-weight:650;text-align:left;padding:10px 14px;cursor:pointer}
@@ -198,7 +227,7 @@ body:not(.ett-db) .unk{display:none!important}
       <button role="tab" data-f="themen" aria-selected="false">Themen</button>
       <button role="tab" data-f="quiz" aria-selected="false">Quiz</button>
     </nav>
-    <span class="xp" aria-label="Erfahrungspunkte"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b id="xp">0</b> XP</span>
+    <button class="xp" id="xpBtn" aria-label="Dein Fortschritt: Level, XP und Abzeichen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b id="xp">0</b> XP</button>
   </header>
   <nav class="algo" id="algo" aria-label="Feed sortieren">
     <button data-algo="random" aria-pressed="false">Random</button>
@@ -212,6 +241,7 @@ body:not(.ett-db) .unk{display:none!important}
   <section class="panel" id="panel" aria-live="polite"></section>
   <section class="lp" id="lp" role="dialog" aria-modal="true" aria-label="Lernseite"></section>
   <div class="toast" id="toast" role="status"></div>
+  <div class="me" id="me" role="dialog" aria-modal="true" aria-label="Dein Fortschritt"></div>
   <div class="scrim" id="scrim"></div>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shH">
     <div class="grab"></div>
@@ -590,6 +620,10 @@ const MODS=[
 MODS.forEach(m=>CARDS.push({id:'v-'+m.id,k:'vid',th:'v',v:m.v,h:m.h,cap:m.cap,sp:m.sp,mod:m.id}));
 let st={xp:0,xpq:{},ans:{},like:{},save:{},ord:[],lab:{u:12,r:24},cost:{w:450,h:4,p:0.35}};
 try{const s=JSON.parse(localStorage.getItem('etektok1')||'null');if(s&&typeof s==='object')st=Object.assign(st,s)}catch(e){}
+// Lerntage für den Streak (bleibt beim Azubi, geht nicht an den Ausbilder)
+const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+if(!Array.isArray(st.days))st.days=[];
+if(!st.days.includes(dayKey(Date.now()))){st.days.push(dayKey(Date.now()));st.days=st.days.slice(-400);try{localStorage.setItem('etektok1',JSON.stringify(st))}catch(e){}}
 const persist=()=>{try{localStorage.setItem('etektok1',JSON.stringify(st))}catch(e){}};
 const fmt=(n,d=2)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
 const nb=t=>typeof t==='string'?t.replace(/(\d) (V|A|Ω|W|mA|h|kWh|€|%)(?![\wÀ-ÿ])/g,'$1\u00a0$2'):t;
@@ -694,7 +728,43 @@ feed.addEventListener('timeupdate',e=>{const v=e.target;if(v.tagName!=='VIDEO'||
 
 const toastEl=document.getElementById('toast');let tt;
 function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1300)}
-function addXP(n){st.xp+=n;document.getElementById('xp').textContent=st.xp;toast('+'+n+' XP');persist()}
+function addXP(n){const l0=lvl(st.xp).n;st.xp+=n;document.getElementById('xp').textContent=st.xp;const l=lvl(st.xp);toast(l.n>l0?'Level '+l.n+'! Du bist jetzt '+l.name+' 🎉':'+'+n+' XP');persist()}
+
+/* ---------- XP-Übersicht: Level, Streak, Abzeichen (nur für dich) ---------- */
+const LV=['Kabelsalat','Stromfühler','Spannungssucher','Ohm-Rookie','Schaltkreis-Checker','Messprofi','FI-Flüsterer','Netz-Ninja','Elektro-Legende','Volt-GOAT'];
+const lvXP=n=>25*n*(n-1);               // Level 1: 0, 2: 50, 3: 150, 4: 300, 5: 500 ...
+function lvl(xp){let n=1;while(xp>=lvXP(n+1))n++;const a=lvXP(n),b=lvXP(n+1);return {n,name:LV[Math.min(n,LV.length)-1]+(n>LV.length?' '+(n-LV.length+1):''),cur:xp-a,need:b-a,to:b-xp,p:Math.round((xp-a)/(b-a)*100)}}
+function streaks(){const d=new Set(st.days||[]);let cur=0,t=Date.now();if(!d.has(dayKey(t)))t-=864e5;while(d.has(dayKey(t))){cur++;t-=864e5}
+  let best=0,run=0,prev=null;[...d].sort().forEach(k=>{const x=new Date(k+'T12:00');run=prev&&(x-prev)<1.5*864e5?run+1:1;best=Math.max(best,run);prev=x});return {cur,best:Math.max(best,cur),days:d.size}}
+function meStats(){const qs=MODS.flatMap(m=>m.quiz),done=qs.filter(id=>st.ans[id]!==undefined),ok=qs.filter(id=>st.ans[id]===byId[id].a);
+  const mod=m=>({m,ok:m.quiz.filter(id=>st.ans[id]===byId[id].a).length,n:m.quiz.length});
+  const ms=MODS.map(mod),full=ms.filter(x=>x.n&&x.ok===x.n),sp=ms.filter(x=>x.m.sp),spFull=sp.filter(x=>x.ok===x.n);
+  return {qs:qs.length,done:done.length,ok:ok.length,ms,full,sp,spFull,saved:Object.values(st.save||{}).filter(Boolean).length,liked:Object.values(st.like||{}).filter(Boolean).length}}
+function meHTML(){const l=lvl(st.xp),s=streaks(),q=meStats(),rate=q.done?Math.round(q.ok/q.done*100):0;
+  const B=[['⚡','Erster Treffer','1 Frage richtig',q.ok>=1],['🔟','Zehner','10 Fragen richtig',q.ok>=10],['💯','Hunderter','100 Fragen richtig',q.ok>=100],
+   ['📦','Modul durch','1 Modul komplett richtig',q.full.length>=1],['🧠','Allrounder','10 Module komplett',q.full.length>=10],['🛡️','Sperrfach-Safe','Alle Sperrfach-Quizze richtig',q.sp.length&&q.spFull.length===q.sp.length],
+   ['🔥','On Fire','3 Tage am Stück',s.best>=3],['🗓️','Wochen-Streak','7 Tage am Stück',s.best>=7],['🦺','Regelkonform','5 Sicherheitsregeln sortiert',(st.ord||[]).length>=5],
+   ['🔖','Sammler','5 Videos gemerkt',q.saved>=5],['🚀','Level 5','500 XP',l.n>=5],['🐐','Volt-GOAT','Level 10',l.n>=10]];
+  const got=B.filter(b=>b[3]).length;
+  const mods=q.ms.filter(x=>x.ok>0||st.ans[x.m.quiz[0]]!==undefined).sort((a,b)=>b.ok/b.n-a.ok/a.n).slice(0,8);
+  return `<div class="me-in"><div class="me-top"><small>Dein Fortschritt</small><button class="me-x" data-me="x" aria-label="Schließen">×</button></div>
+  <div class="me-lv"><div class="me-ring" style="--p:${l.p}"><div><span>LEVEL</span><b>${l.n}</b></div></div>
+  <div class="me-name">${esc(l.name)}</div><div class="me-next">${st.xp} XP · noch ${l.to} XP bis Level ${l.n+1}</div>
+  <div class="me-bar" role="progressbar" aria-valuenow="${l.p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${l.p}%"></i></div></div>
+  <div class="me-g"><div class="hot"><b>${s.cur} 🔥</b><span>Tage-Streak${s.best>s.cur?' · Rekord '+s.best:''}</span></div>
+  <div><b>${q.ok}/${q.qs}</b><span>Fragen richtig</span></div>
+  <div><b>${q.full.length}/${MODS.length}</b><span>Module komplett</span></div>
+  <div><b>${q.done?rate+' %':'–'}</b><span>Trefferquote</span></div>
+  <div><b>${q.spFull.length}/${q.sp.length}</b><span>Sperrfach sicher</span></div>
+  <div><b>${s.days}</b><span>Lerntage insgesamt</span></div></div>
+  <h3>Abzeichen ${got}/${B.length}</h3><div class="me-b">${B.map(b=>`<div class="${b[3]?'':'off'}"><i>${b[0]}</i>${b[1]}<small>${b[2]}</small></div>`).join('')}</div>
+  ${mods.length?`<h3>Deine Module</h3><div class="me-m">${mods.map(x=>`<div><span>${esc(x.m.h)}</span><div class="mb"><i style="width:${x.ok/x.n*100}%"></i></div><em>${x.ok}/${x.n}</em></div>`).join('')}</div>`:''}
+  <p class="me-note">Das siehst nur du. Dein Ausbilder bekommt davon nichts.</p></div>`}
+const meEl=document.getElementById('me');let meBack=null;
+function openMe(){meBack=document.activeElement;meEl.innerHTML=meHTML();meEl.classList.add('on');pauseAll();setTimeout(()=>{const x=meEl.querySelector('.me-x');if(x)x.focus()},50)}
+function closeMe(){if(!meEl.classList.contains('on'))return;meEl.classList.remove('on');if(filter==='all'&&!lp.classList.contains('on'))playCur();if(meBack&&meBack.focus)meBack.focus()}
+document.getElementById('xpBtn').addEventListener('click',openMe);
+meEl.addEventListener('click',e=>{if(e.target.closest('[data-me="x"]'))closeMe()});
 
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim');
 let lastFocus=null;
@@ -755,6 +825,8 @@ function go(d){const n=Math.max(0,Math.min(list.length-1,cur+d));feed.scrollTo({
 document.getElementById('prev').addEventListener('click',()=>go(-1));
 document.getElementById('next').addEventListener('click',()=>go(1));
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&meEl.classList.contains('on')){closeMe();return}
+  if(meEl.classList.contains('on'))return;
   if(e.key==='Escape'&&sheet.classList.contains('on')){closeSheet();return}
   if(e.key==='Escape'&&lp.classList.contains('on')){closeLP();return}
   if(lp.classList.contains('on')||filter!=='all')return;
