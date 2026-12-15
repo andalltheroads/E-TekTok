@@ -18,6 +18,17 @@
   const loadScript = src => new Promise((ok, no) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
   const base = (() => { const c = document.currentScript; return c ? c.src.replace(/[^/]*$/, '') : ''; })();
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+  // Einladungslink: ...?code=XYZ öffnet direkt die Registrierung mit vorausgefülltem Code
+  const invite = (() => {
+    try {
+      const u = new URL(location.href), c = u.searchParams.get('code');
+      if (!c) return sessionStorage.getItem('etektok-invite') || '';
+      sessionStorage.setItem('etektok-invite', c);
+      u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+      return c;
+    } catch (e) { return ''; }
+  })();
+  const inviteLink = code => location.origin + location.pathname + '?code=' + encodeURIComponent(code);
   const titleOf = id => { const a = window.ETT_APP || {}; return (a.modById && a.modById[id] && a.modById[id].h) || (a.byId && a.byId[id] && a.byId[id].h) || id; };
 
   /* ---------- eigener Fortschritt (folgt dem Konto auf andere Geräte) ---------- */
@@ -103,7 +114,7 @@
   function loginScreen() {
     return new Promise(done => {
       const o = el('div', 'ett-o ett-login'), w = el('form', 'ett-card'); o.appendChild(w);
-      let reg = false;
+      let reg = !!invite;
       const draw = (msg) => {
         w.textContent = '';
         const h = el('h2'); h.textContent = reg ? 'Konto anlegen' : 'Anmelden';
@@ -114,7 +125,7 @@
         let dn = null, code = null;
         if (reg) { dn = f('name', 'Vorname (sieht dein Ausbilder)', 'text', { autocomplete: 'given-name', maxLength: 40 }); }
         const pw = f('pw', 'Passwort', 'password', { autocomplete: reg ? 'new-password' : 'current-password', minLength: 8 });
-        if (reg) code = f('code', 'Einladungscode', 'text', { autocomplete: 'off', autocapitalize: 'none' });
+        if (reg) { code = f('code', 'Einladungscode', 'text', { autocomplete: 'off', autocapitalize: 'none' }); if (invite) code.value = invite; }
         if (reg) { const n = el('p', 'ett-m ett-small'); n.textContent = 'Gespeichert werden Benutzername, Vorname und dein Lernfortschritt. Den Fortschritt siehst nur du, dein Ausbilder sieht nur, wie viele Azubis die App insgesamt nutzen. Likes, Kommentare und deinen Vornamen sehen auch die anderen Azubis. Server in der EU.'; w.appendChild(n); }
         const err = el('p', 'ett-err'); err.setAttribute('role', 'alert'); err.textContent = msg || ''; w.appendChild(err);
         const go = el('button', 'ett-go'); go.type = 'submit'; go.textContent = reg ? 'Konto anlegen' : 'Los geht’s';
@@ -129,6 +140,7 @@
             else r = await sb.auth.signInWithPassword({ email: mail(un.value), password: pw.value });
             if (r.error) throw r.error;
             if (!r.data.session) throw new Error('Kein Login möglich. Bitte Ausbilder fragen (E-Mail-Bestätigung in Supabase ausschalten).');
+            try { sessionStorage.removeItem('etektok-invite'); } catch (e) { }
             o.remove(); done(r.data.session);
           } catch (x) {
             const m = String(x && x.message || x);
@@ -260,6 +272,32 @@
     [[azubis.length, 'Azubis registriert'], [today, 'heute aktiv'], [week, 'max. an einem Tag (7 Tage)'], [unc.filter(u => !u.done).length, 'offene „Versteh ich nicht“']]
       .forEach(([v, l]) => { const d = el('div'); d.append(el('b', null, String(v)), el('span', null, l)); k.appendChild(d); });
     body.appendChild(k);
+
+    body.appendChild(el('h3', null, 'Azubis einladen'));
+    const inv = el('div', 'ett-li'), it = el('div'), ia = el('div');
+    ia.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
+    inv.append(it, ia); body.appendChild(inv);
+    const drawInvite = async () => {
+      it.textContent = ''; ia.textContent = '';
+      const { data: code, error } = await sb.rpc('get_invite_code');
+      if (error) { it.append(el('b', null, 'Einladungslink noch nicht aktiv'), el('div', 'ett-m', 'Einmal supabase/update-einladung.sql im Supabase SQL Editor ausführen.')); return; }
+      const link = inviteLink(code);
+      const lt = el('div', null, link); lt.style.cssText = 'overflow-wrap:anywhere;font-size:13px';
+      it.append(el('b', null, 'Einladungslink (Code ist schon drin)'), lt, el('small', 'ett-m', 'Wer den Link hat, kann ein Konto anlegen. Wenn alle drin sind: Code ändern.'));
+      const cp = el('button', 'ett-sm', 'Link kopieren');
+      cp.onclick = async () => { try { await navigator.clipboard.writeText(link); cp.textContent = 'Kopiert ✓'; } catch (e) { prompt('Link kopieren:', link); } setTimeout(() => cp.textContent = 'Link kopieren', 2000); };
+      ia.appendChild(cp);
+      if (navigator.share) { const sh = el('button', 'ett-sm', 'Teilen'); sh.onclick = () => navigator.share({ title: 'E-TekTok', text: 'Hier ist dein Zugang zu E-TekTok, E-Technik in Häppchen:', url: link }).catch(() => { }); ia.appendChild(sh); }
+      const ch = el('button', 'ett-sm', 'Code ändern');
+      ch.onclick = async () => {
+        const n = prompt('Neuer Einladungscode (mind. 6 Zeichen). Der alte Link funktioniert danach nicht mehr:', '');
+        if (!n) return;
+        const { error } = await sb.rpc('set_invite_code', { p_code: n.trim() });
+        if (error) alert('Ging nicht: ' + error.message); else drawInvite();
+      };
+      ia.appendChild(ch);
+    };
+    drawInvite();
 
     body.appendChild(el('h3', null, 'Nutzung: aktive Azubis pro Tag (letzte 14 Tage)'));
     const ch = el('div', 'ett-days'), mx = Math.max(1, ...days.map(d => byDay[d] || 0));

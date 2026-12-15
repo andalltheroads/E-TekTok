@@ -247,6 +247,25 @@ $$;
 revoke all on function public.card_counts() from public, anon;
 grant execute on function public.card_counts() to authenticated;
 
+-- Einladungscode für den Ausbilder lesen/ändern (Einladungslink im Ausbilder-Bereich)
+create or replace function public.get_invite_code() returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_ausbilder() then raise exception 'nur für Ausbilder'; end if;
+  return (select value from public.app_config where key = 'invite_code');
+end $$;
+create or replace function public.set_invite_code(p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_ausbilder() then raise exception 'nur für Ausbilder'; end if;
+  if char_length(trim(p_code)) < 6 then raise exception 'Code zu kurz (mind. 6 Zeichen)'; end if;
+  update public.app_config set value = trim(p_code) where key = 'invite_code';
+end $$;
+revoke all on function public.get_invite_code() from public, anon;
+revoke all on function public.set_invite_code(text) from public, anon;
+grant execute on function public.get_invite_code() to authenticated;
+grant execute on function public.set_invite_code(text) to authenticated;
+
 -- 6) NACHDEM du dich selbst in der App registriert hast: dich zum Ausbilder machen
 -- update public.profiles set role = 'ausbilder' where username = 'DEIN-BENUTZERNAME';
 
