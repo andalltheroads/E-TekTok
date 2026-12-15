@@ -60,8 +60,9 @@ h1{font-size:clamp(44px,13vw,60px);font-stretch:125%}
 .tabs{display:flex;flex:1;justify-content:center}
 .tabs button{border:0;background:none;color:inherit;font-size:15px;font-weight:700;padding:8px 9px;opacity:.6;border-bottom:2px solid transparent;cursor:pointer;min-height:44px;white-space:nowrap}
 .tabs button[aria-selected=true]{opacity:1;border-color:currentColor}
-.algo{position:absolute;left:0;right:0;top:calc(58px + env(safe-area-inset-top));z-index:5;display:flex;justify-content:center;gap:6px;padding:0 10px;pointer-events:none}
-.algo button{pointer-events:auto;border:0;border-radius:99px;padding:6px 11px;min-height:32px;font-size:13px;font-weight:700;background:rgb(0 0 0/.38);color:#fff;backdrop-filter:blur(6px);cursor:pointer;white-space:nowrap}
+.algo{position:absolute;left:0;right:0;top:calc(58px + env(safe-area-inset-top));z-index:5;display:flex;justify-content:safe center;gap:6px;padding:0 10px;pointer-events:none;overflow-x:auto;scrollbar-width:none}
+.algo::-webkit-scrollbar{display:none}
+.algo button{flex:none;pointer-events:auto;border:0;border-radius:99px;padding:6px 11px;min-height:32px;font-size:13px;font-weight:700;background:rgb(0 0 0/.38);color:#fff;backdrop-filter:blur(6px);cursor:pointer;white-space:nowrap}
 .algo button[aria-pressed=true]{background:var(--volt);color:#16181b}
 .algo.off{display:none}
 .xp{display:flex;align-items:center;gap:4px;font-weight:800;font-size:14px;padding:6px 10px;border-radius:99px;background:rgb(128 128 128/.22);white-space:nowrap}
@@ -215,6 +216,12 @@ body:not(.ett-db) .unk{display:none!important}
 .sum .btn{background:#fff7ef;color:#16181b}.sum .btn.ghost{background:transparent;color:inherit}
 .emo{font-size:clamp(84px,26vw,120px);line-height:1;filter:drop-shadow(0 8px 18px rgb(0 0 0/.25))}
 .grp{margin:26px 0 0;font-size:20px;font-weight:850}
+.srch{position:sticky;top:-1px;z-index:2;margin:14px -4px 6px;padding:6px 4px;background:var(--bg)}
+.srch input{width:100%;font-size:17px;padding:13px 14px 13px 44px;border-radius:16px;border:2px solid var(--line);background:transparent;color:inherit;outline:none;-webkit-appearance:none;appearance:none}
+.srch input:focus{border-color:var(--volt)}
+.srch svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:20px;height:20px;opacity:.6;pointer-events:none}
+.qhit{margin:2px 0 14px}.qhit small{display:block;color:var(--mute);font-size:13px;margin:6px 4px 0;line-height:1.35}.qhit mark{background:var(--volt);color:#16181b;border-radius:3px;padding:0 2px}
+.qnone{color:var(--mute);padding:20px 0}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -230,8 +237,9 @@ body:not(.ett-db) .unk{display:none!important}
     <button class="xp" id="xpBtn" aria-label="Dein Fortschritt: Level, XP und Abzeichen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b id="xp">0</b> XP</button>
   </header>
   <nav class="algo" id="algo" aria-label="Feed sortieren">
+    <button data-algo="search" aria-label="Suchen">🔍</button>
     <button data-algo="random" aria-pressed="false">Random</button>
-    <button data-algo="thema" aria-pressed="false">Nach Thema</button>
+    <button data-algo="thema" aria-pressed="false">Thema</button>
     <button data-algo="lf" aria-pressed="false">Lernfeld</button>
     <button data-algo="viral" aria-pressed="false">Viral 🔥</button>
   </nav>
@@ -709,7 +717,8 @@ function feedOrder(){const a=st.algo||'random',ix=Object.fromEntries(MODS.map((m
 function setAlgo(a){if(a==='viral'&&!SOC()){toast('Viral gibt’s, sobald du angemeldet bist');return}
   st.algo=a;persist();seenEnd();render();if(filter==='all')seenStart(list[cur]);
   toast({random:'Random-Mix',thema:'Nach Thema sortiert',lf:'Nach Lernfeld sortiert',viral:'Was gerade bei den anderen abgeht'}[a])}
-document.getElementById('algo').addEventListener('click',e=>{const b=e.target.closest('[data-algo]');if(b)setAlgo(b.dataset.algo)});
+document.getElementById('algo').addEventListener('click',e=>{const b=e.target.closest('[data-algo]');if(!b)return;if(b.dataset.algo==='search'){openSearch();return}setAlgo(b.dataset.algo)});
+function openSearch(){showTab('themen');const q=document.getElementById('q');if(q){q.focus();q.select()}}
 function render(){
   list=[byId.intro,...feedOrder().map(m=>byId['v-'+m.id]),byId.end];
   document.querySelectorAll('#algo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.algo===(st.algo||'random')));
@@ -844,7 +853,40 @@ const allQ=()=>MODS.flatMap(m=>m.quiz);
 const wrongQ=()=>allQ().filter(id=>st.ans[id]!==undefined&&st.ans[id]!==byId[id].a);
 const esc=t=>String(t).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
 const tile=m=>{const p=modProg(m);return `<button class="tile" data-act="open" data-m="${m.id}"><img src="videos/${m.v}.jpg" alt="" loading="lazy"><div><b>${m.h}${m.sp?'<i class="spb">Sperrfach</i>':''}</b><span>${m.lf?m.lf+' · ':''}${m.sub}</span><em>${p.ok}/${p.n} Quizfragen richtig</em><div class="meter"><span style="width:${p.ok/p.n*100}%"></span></div></div></button>`};
-function themenHTML(){return `<span class="tag">Themen</span><h2>Tiefer reingehen</h2><p>Jedes Thema: Video, interaktive Lernseite, Quiz am Ende.</p><h3 class="grp">Sperrfach: Anbindung an die Stromversorgung</h3>${MODS.filter(m=>m.g!=='it'&&m.sp).map(tile).join('')}<h3 class="grp">E-Technik-Grundlagen</h3>${MODS.filter(m=>m.g!=='it'&&!m.sp).map(tile).join('')}<h3 class="grp">Weitere Lernfelder</h3>${MODS.filter(m=>m.g==='it').map(tile).join('')}`}
+function themenHTML(){return `<span class="tag">Themen</span><h2>Tiefer reingehen</h2><p>Jedes Thema: Video, interaktive Lernseite, Quiz am Ende.</p><div class="srch" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Suchen: Thema, Begriff, Lernfeld …" aria-label="Themen durchsuchen" autocomplete="off" enterkeyhint="search" value="${esc(lastQ)}"></div><div id="qres" aria-live="polite"></div><div id="qall"><h3 class="grp">Sperrfach: Anbindung an die Stromversorgung</h3>${MODS.filter(m=>m.g!=='it'&&m.sp).map(tile).join('')}<h3 class="grp">E-Technik-Grundlagen</h3>${MODS.filter(m=>m.g!=='it'&&!m.sp).map(tile).join('')}<h3 class="grp">Weitere Lernfelder</h3>${MODS.filter(m=>m.g==='it').map(tile).join('')}</div>`}
+
+/* ---------- Suche über Titel, Lernfeld, Hashtags, Lernkarten und Quizfragen ---------- */
+let lastQ='',SIDX=null;
+const plain=t=>String(t||'').replace(/<[^>]*>/g,' ').replace(/&[a-z]+;/g,' ');
+const nrm=(t,short)=>plain(t).toLowerCase().replace(/ä/g,short?'a':'ae').replace(/ö/g,short?'o':'oe').replace(/ü/g,short?'u':'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ');
+const SYN={rcd:'fi',fehlerstrom:'fi',fehlerstromschutzschalter:'fi',sicherung:'ls',leitungsschutzschalter:'ls',lan:'netzwerk',router:'netzwerk',ip:'ip',usv:'usv',strom:'strom',datenschutz:'dsgvo',erste:'erste',unfall:'erste',schaltplan:'plaene',schaltzeichen:'plaene',led:'led',akku:'akku',batterie:'akku'};
+function sIndex(){if(SIDX)return SIDX;SIDX=MODS.map(m=>{
+  const cards=(m.cards||[]).map(id=>byId[id]).filter(Boolean),qz=(m.quiz||[]).map(id=>byId[id]).filter(Boolean);
+  const head=[m.h,m.sub,m.cap,m.lf,m.sp?'sperrfach':'',m.g==='it'?'it':'elektrotechnik e-technik'].join(' ');
+  const body=[...cards.flatMap(c=>[c.h,c.tag,...(c.p||[]),c.more,c.cap]),...qz.flatMap(c=>[c.h,...(c.o||[]),c.ex])].join(' ');
+  const H=nrm(head)+' '+nrm(head,1)+(m.lf?' '+m.lf.replace(/\s+/g,'').toLowerCase():''),B=nrm(body)+' '+nrm(body,1);
+  return {m,H,B,words:[...new Set((H+' '+B).split(' ').filter(w=>w.length>3))],raw:plain([...cards.flatMap(c=>[c.h,...(c.p||[]),c.more]),...qz.flatMap(c=>[c.h,c.ex])].join(' ')).replace(/\s+/g,' ')}});return SIDX}
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let c=[i],mn=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));mn=Math.min(mn,c[j])}if(mn>max)return max+1;p=c}return p[b.length]}
+// kurze Begriffe (FI, LS, IP, LF3) nur als ganzes Wort, längere auch als Wortanfang/Teilwort, Tippfehler nur wenn sonst nichts passt
+function tokHit(e,t){const alts=[t,SYN[t]].filter(Boolean);
+  for(const a of alts){const re=new RegExp('(^| )'+a+(a.length<=3||/^lf\d/.test(a)?'( |$)':''));
+    if(re.test(e.H))return 6;if(re.test(e.B))return 2;if(a.length>=4&&e.H.includes(a))return 3;if(a.length>=5&&e.B.includes(a))return 1}
+  if(t.length>=5){const max=t.length>=8?2:1;if(e.words.some(w=>lev(t,w,max)<=max||lev(t,w.slice(0,t.length),max)<=max))return 0.5}
+  return 0}
+function search(q){const toks=nrm(q.replace(/\blf\s+(\d+)/gi,'lf$1')).split(' ').filter(Boolean);if(!toks.length)return null;
+  let r=sIndex().map(e=>{let sc=0,fz=false;for(const t of toks){const h=tokHit(e,t);if(!h)return null;if(h<1)fz=true;sc+=h}return {e,sc,fz}}).filter(Boolean);
+  if(r.some(x=>!x.fz))r=r.filter(x=>!x.fz);
+  return r.sort((a,b)=>b.sc-a.sc)}
+function snippet(e,q){const raw=e.raw,low=raw.toLowerCase();const t=q.trim().toLowerCase().split(/\s+/).find(x=>x.length>1&&low.includes(x));if(!t)return '';
+  const i=low.indexOf(t),a=Math.max(0,i-50),b=Math.min(raw.length,i+t.length+70);
+  return (a?'… ':'')+esc(raw.slice(a,i))+'<mark>'+esc(raw.slice(i,i+t.length))+'</mark>'+esc(raw.slice(i+t.length,b))+(b<raw.length?' …':'')}
+function runSearch(q){lastQ=q;const res=document.getElementById('qres'),all=document.getElementById('qall');if(!res)return;
+  const r=search(q);if(!r){res.innerHTML='';all.hidden=false;return}
+  all.hidden=true;
+  res.innerHTML=r.length?`<h3 class="grp" style="margin-top:8px">${r.length} ${r.length===1?'Treffer':'Treffer'}</h3>`+r.map(x=>{const sn=snippet(x.e,q);return `<div class="qhit">${tile(x.e.m)}${sn?`<small>${sn}</small>`:''}</div>`}).join('')
+   :`<p class="qnone">Nichts gefunden zu „${esc(q)}“. Probier ein anderes Wort, z. B. „FI“, „Ohm“ oder „LF 3“.</p>`}
+panel.addEventListener('input',e=>{if(e.target.id==='q')runSearch(e.target.value)});
+panel.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 function quizPanelHTML(){const a=allQ(),ok=a.filter(id=>st.ans[id]===byId[id].a).length,done=a.filter(id=>st.ans[id]!==undefined).length,w=wrongQ().length;
   return `<span class="tag">Wissens-Check</span><h2>Was sitzt schon?</h2><div class="qbig">${ok}<span style="font-size:.45em;opacity:.6"> / ${a.length} richtig</span></div><div class="meter"><span style="width:${ok/a.length*100}%"></span></div><p style="color:var(--mute);margin:0">${done} von ${a.length} Fragen beantwortet · ${st.xp} XP</p>
   <div class="qrow"><button class="btn" data-act="run" data-m="all">Alle Fragen</button><button class="btn ghost" data-act="run" data-m="sperr">Nur Sperrfach</button><button class="btn ghost" data-act="run" data-m="wrong"${w?'':' disabled'}>Fehler wiederholen (${w})</button></div>
@@ -852,7 +894,7 @@ function quizPanelHTML(){const a=allQ(),ok=a.filter(id=>st.ans[id]===byId[id].a)
   <div class="qrow" style="margin-top:24px"><button class="btn ghost" data-act="resetall">Antworten zurücksetzen</button></div>`}
 function showTab(f){filter=f;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.f===f));document.getElementById('algo').classList.toggle('off',f!=='all');
   if(f==='all'){panel.classList.remove('on');top.dataset.t=(list[cur]||{}).th||'n';playCur();seenStart(list[cur]);return}
-  seenEnd();pauseAll();panel.innerHTML=f==='themen'?themenHTML():quizPanelHTML();panel.classList.add('on');panel.scrollTop=0;top.dataset.t='p'}
+  seenEnd();pauseAll();panel.innerHTML=f==='themen'?themenHTML():quizPanelHTML();if(f==='themen'&&lastQ)runSearch(lastQ);panel.classList.add('on');panel.scrollTop=0;top.dataset.t='p'}
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
 function openLP(mid,mode,keep){
   let qs,title,cards=[],m=modById[mid],intro='';
