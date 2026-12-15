@@ -1,0 +1,13 @@
+# E-TekTok
+
+Lern-App im Kurzvideo-Stil für Auszubildende zum IT-System-Elektroniker. Läuft im Browser (GitHub Pages), installierbar als App.
+
+- `index.html`: die App (Feed, Themen, Quiz)
+- `tracking.js`: Konten (Supabase), Ausbilder-Bereich, „Versteh ich nicht“
+- `social.js`: Likes, Kommentare, Teilen
+- `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/`: Installation als App
+- `config.js`: Supabase-URL und öffentlicher (publishable) Key
+- `supabase/setup.sql`: Datenbank und Zugriffsregeln, `supabase/ANLEITUNG.md`: Einrichtung
+- `videos/`: Lernvideos und Vorschaubilder
+
+Datensparsam: Der Ausbilder sieht nur, wie viele Azubis die App pro Tag nutzen, und freiwillige Meldungen „Versteh ich nicht“.
