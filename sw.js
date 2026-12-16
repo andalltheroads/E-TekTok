@@ -1,8 +1,8 @@
 /* E-TekTok Service Worker: macht die App installierbar und startet sie schnell.
  * App-Dateien: erst Netz (damit Updates sofort da sind), offline aus dem Cache.
  * Vorschaubilder: aus dem Cache, im Hintergrund aktualisiert. Videos und Server-Daten: immer direkt aus dem Netz. */
-const VERSION = 'etektok-v1';
-const SHELL = ['./', 'index.html', 'tracking.js', 'social.js', 'pwa.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'etektok-v2';
+const SHELL = ['./', 'index.html', 'lab.js', 'tracking.js', 'social.js', 'pwa.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
