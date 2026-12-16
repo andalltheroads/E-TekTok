@@ -2,7 +2,8 @@
 
 Lern-App im Kurzvideo-Stil für Auszubildende zum IT-System-Elektroniker. Läuft im Browser (GitHub Pages), installierbar als App.
 
-- `index.html`: die App (Feed, Themen, Quiz)
+- `index.html`: die App (Feed, Themen, Quiz, Üben)
+- `lab.js`: Übungs-Lab: Infoseite IP & Subnetting und Lernspiele (Hex/Dez/Bin, Subnetting, Masken, IPv6), Rekorde nur lokal
 - `tracking.js`: Konten (Supabase), Ausbilder-Bereich, „Versteh ich nicht“
 - `social.js`: Likes, Kommentare, Teilen
 - `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/`: Installation als App
