@@ -4,6 +4,7 @@ Lern-App im Kurzvideo-Stil für Auszubildende zum IT-System-Elektroniker. Läuft
 
 - `index.html`: die App (Feed, Themen, Quiz, Üben)
 - `lab.js`: Übungs-Lab: Infoseite IP & Subnetting und Lernspiele (Hex/Dez/Bin, Subnetting, Masken, IPv6), Rekorde nur lokal
+- `elab.js`: E-Technik-Lab (hängt sich an lab.js): Infoseite E-Technik & Sperrfach mit Rechnern, Lernspiele Ohm-Blitz, Schaltungs-Knacker, Leitungs-Check, Abschalt-Check, Sperrfach-Blitz sowie OSI & Ports-Blitz
 - `tracking.js`: Konten (Supabase), Ausbilder-Bereich, „Versteh ich nicht“
 - `social.js`: Likes, Kommentare, Teilen
 - `pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/`: Installation als App

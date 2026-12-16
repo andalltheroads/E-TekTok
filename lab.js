@@ -1,4 +1,5 @@
 /* E-TekTok Übungs-Lab: Infoseite IP & Subnetting + Lernspiele (Hex/Dez/Bin, Subnetting, Masken, IPv6).
+ * Weitere Labs (elab.js: E-Technik & Sperrfach) hängen sich per LAB.register() an und nutzen LAB.kit.
  * Läuft komplett im Browser. Fortschritt (Rekorde, XP) bleibt lokal im Gerät (st.games, st.gxp in localStorage 'etektok1').
  * index.html ruft LAB.init(api) auf; api kommt aus window.ETT_APP-Helfern (st, addXP, persist, toast, ev, tile …). */
 (function () {
@@ -61,16 +62,26 @@
     { n: 3, h: 'Fortgeschritten', d: '/9 bis /16 und „Teilnetz Nr. k“' },
     { n: 4, h: 'Experte', d: 'Gateway-Check, Überlappung, Zusammenfassen' }
   ];
+  /* Weitere Labs (z. B. elab.js) melden sich mit LAB.register(plugin) an. */
+  const PLUG = [];
+  const plugGame = id => { for (const p of PLUG) { const g = (p.GAMES || []).find(x => x.id === id); if (g) return g; } return null; };
   const bestLabel = id => id === 'subnet' ? [1, 2, 3, 4].map(l => best('subnet' + l)).some(Boolean) ? 'Rekorde: ' + [1, 2, 3, 4].map(l => 'L' + l + ' ' + best('subnet' + l) + '/5').join(' · ') : 'Noch kein Rekord'
-    : best(id) ? 'Rekord: ' + best(id) + (id === 'v6' || id === 'rechnen' ? '/10' : '') : 'Noch kein Rekord';
+    : best(id) ? 'Rekord: ' + best(id) + (id === 'v6' || id === 'rechnen' ? '/10' : (plugGame(id) || {}).of ? '/' + plugGame(id).of : '') : 'Noch kein Rekord';
 
   /* ---------- Üben-Tab ---------- */
+  function labTabs(cur) {
+    const labs = [...PLUG.map(p => [p.id, p.emo + ' ' + p.name]), ['ip', '🌐 IP & Netze']];
+    return `<div class="lb-tabs" role="tablist">${labs.map(([id, t]) => `<button role="tab" data-labtab="${id}" aria-selected="${id === cur}">${t}</button>`).join('')}</div>`;
+  }
   function panelHTML() {
+    const ids = PLUG.map(p => p.id).concat('ip'); let cur = A.st().labTab; if (!ids.includes(cur)) cur = ids[0];
+    const pl = PLUG.find(p => p.id === cur);
+    if (pl) return labTabs(cur) + pl.panelHTML(kit);
     const mods = A.MODS().filter(m => m.ip), qn = mods.reduce((s, m) => s + m.quiz.length, 0);
-    return `<span class="tag">Übungs-Lab</span><h2>IP & Subnetting üben</h2><p>Erst lesen, dann zocken. Alles läuft im Browser, deine Rekorde bleiben auf deinem Gerät.</p>
+    return `${labTabs(cur)}<span class="tag">Übungs-Lab</span><h2>IP & Netze üben</h2><p>Erst lesen, dann zocken. Alles läuft im Browser, deine Rekorde bleiben auf deinem Gerät.</p>
     <button class="lb-hero" data-lab="info"><span>📘</span><div><b>Infoseite: IPv4, IPv6 & Subnetting</b><small>Alles auf einer Seite: Aufbau, Masken, Blocktrick, VLSM, IPv6, Protokolle. Mit Subnetz-Rechner.</small></div></button>
-    <button class="lb-hero q" data-act="run" data-m="ip"><span>❓</span><div><b>IP & Subnetting-Quiz</b><small>${qn} Fragen aus allen IP-Themen · +10 XP pro richtiger Antwort beim ersten Mal</small></div></button>
-    <h3 class="grp">Lernspiele</h3><div class="lb-grid">${GAMES.map(g => `<button class="lb-game" data-lab="${g.id}"><span class="e">${g.emo}</span><i>${g.tag}</i><b>${g.h}</b><small>${g.d}</small><em>${bestLabel(g.id)}</em></button>`).join('')}</div>
+    <button class="lb-hero q" data-act="run" data-m="ip"><span>❓</span><div><b>IP & Netze-Quiz</b><small>${qn} Fragen aus allen IP-Themen · +10 XP pro richtiger Antwort beim ersten Mal</small></div></button>
+    <h3 class="grp">Lernspiele</h3><div class="lb-grid">${GAMES.concat(EXTRA_IP).map(g => `<button class="lb-game" data-lab="${g.id}"><span class="e">${g.emo}</span><i>${g.tag}</i><b>${g.h}</b><small>${g.d}</small><em>${bestLabel(g.id)}</em></button>`).join('')}</div>
     <p class="lb-note">XP: 1 pro Treffer (bis ${XP_CAP} pro Spiel und Tag), +10 für jeden neuen Rekord.</p>
     <h3 class="grp">Videos & Lernseiten</h3>${mods.map(A.tile).join('')}`;
   }
@@ -505,7 +516,7 @@
     <div class="lb-live"><input class="lb-in mono" id="iCalc" value="192.168.1.100/26" spellcheck="false"><div id="iCalcOut"></div></div></section>
 
     <section id="i-sub"><span class="tag">Subnetting</span><h2>Der Blocktrick in 4 Schritten</h2>
-    <ol class="lb-steps big"><li><b>Maske</b> aus dem Präfix bilden und das „interessante“ Oktett finden (weder 255 noch 0).</li><li><b>Blockgröße</b> = 256 − Maskenwert in diesem Oktett.</li><li><b>Netzadresse</b> = größtes Vielfaches der Blockgröße, das nicht über dem IP-Wert liegt. Rechts davon: 0.</li><li><b>Broadcast</b> = nächstes Netz − 1. Rechts davon: 255. Hosts liegen dazwischen.</li></ol>
+    <ol class="lb-steps lg"><li><b>Maske</b> aus dem Präfix bilden und das „interessante“ Oktett finden (weder 255 noch 0).</li><li><b>Blockgröße</b> = 256 − Maskenwert in diesem Oktett.</li><li><b>Netzadresse</b> = größtes Vielfaches der Blockgröße, das nicht über dem IP-Wert liegt. Rechts davon: 0.</li><li><b>Broadcast</b> = nächstes Netz − 1. Rechts davon: 255. Hosts liegen dazwischen.</li></ol>
     <div class="lb-ex"><b>Beispiel 1:</b> 192.168.10.200/28 → Maske 255.255.255.240 → Block 16 → 192 ≤ 200 &lt; 208 → Netz <b>192.168.10.192</b>, Broadcast <b>192.168.10.207</b>, Hosts .193 bis .206, <b>14</b> nutzbar.</div>
     <div class="lb-ex"><b>Beispiel 2:</b> 172.16.77.9/21 → Maske 255.255.248.0 → 3. Oktett, Block 8 → 72 ≤ 77 &lt; 80 → Netz <b>172.16.72.0</b>, Broadcast <b>172.16.79.255</b>, Hosts 172.16.72.1 bis 172.16.79.254, <b>2.046</b> nutzbar.</div>
     <div class="lb-ex"><b>Beispiel 3:</b> 10.77.130.5/12 → Maske 255.240.0.0 → 2. Oktett, Block 16 → 64 ≤ 77 &lt; 80 → Netz <b>10.64.0.0</b>, Broadcast <b>10.79.255.255</b>, <b>1.048.574</b> nutzbar.</div>
@@ -608,12 +619,16 @@
 
   /* ---------- Einstieg & Events ---------- */
   const STARTS = { bits: bitsStart, blitz: blitzStart, rechnen: rechnenStart, maske: maskeStart, subnet: subnetStart, v6: v6Start };
+  const EXTRA_IP = []; // Spiele aus Plugins, die im IP-Tab erscheinen (ipTab: true)
   function open(id) {
     stopTimer();
-    if (id === 'info') return openInfo();
+    if (id === 'info') { A.st().labTab = 'ip'; return openInfo(); }
     if (id === 'home') { A.closeLP(); A.showTab('ueben'); return; }
-    const f = STARTS[id]; if (f) { f(); A.ev('game_open', { game: id }); }
+    let f = STARTS[id]; if (f) A.st().labTab = 'ip';
+    if (!f) for (const p of PLUG) if (p.starts && p.starts[id]) { f = p.starts[id]; const g = plugGame(id); if (g && !g.ipTab) { A.st().labTab = p.id; } else if (g && g.ipTab) A.st().labTab = 'ip'; break; }
+    if (f) { f(); A.ev('game_open', { game: id }); }
   }
+  const plugDo = (fn, e, t) => { for (const p of PLUG) if (p[fn] && p[fn](e, t)) return true; return false; };
   function onClick(e) {
     const t = e.target;
     const jump = t.closest('[data-jump]'); if (jump) { e.preventDefault(); const s = document.getElementById(jump.dataset.jump); if (s) lp.scrollTo({ top: s.offsetTop - 70, behavior: 'smooth' }); return; }
@@ -626,9 +641,10 @@
     const lv = t.closest('[data-slvl]'); if (lv) return subnetGo(+lv.dataset.slvl);
     const bm = t.closest('[data-bmode]'); if (bm) { G.mode = bm.dataset.bmode; A.st().blitzMode = G.mode; A.persist(); lp.querySelectorAll('[data-bmode]').forEach(x => x.setAttribute('aria-pressed', x === bm)); return; }
     const rm = t.closest('[data-rmode]'); if (rm) { G.mode = rm.dataset.rmode; A.st().rechMode = G.mode; A.persist(); lp.querySelectorAll('[data-rmode]').forEach(x => x.setAttribute('aria-pressed', x === rm)); return; }
+    if (plugDo('onClick', e, t)) return;
     const b = t.closest('[data-lab]'); if (!b) return;
     const a = b.dataset.lab;
-    if (a === 'go') return ({ bits: bitsGo, blitz: blitzGo, rechnen: rechnenGo, maske: maskeGo, v6: v6Go }[G.id] || (() => { }))();
+    if (a === 'go') { const own = { bits: bitsGo, blitz: blitzGo, rechnen: rechnenGo, maske: maskeGo, v6: v6Go }[G && G.id]; if (own) return own(); for (const p of PLUG) if (G && p.go && p.go[G.id]) return p.go[G.id](); return; }
     if (a === 'bskip') { if (timer) bitsNext(); return; }
     if (a === 'next') return rechnenNextOrEnd();
     if (a === 'snext') return subnetNextOrEnd();
@@ -636,16 +652,19 @@
     open(a);
   }
   function onSubmit(e) {
+    if (plugDo('onSubmit', e)) return;
     if (e.target.id !== 'lbF') return; e.preventDefault();
     if (G && G.id === 'rechnen') rechnenCheck(); else if (G && G.id === 'subnet') subnetCheck();
   }
   function onInput(e) {
+    if (plugDo('onInput', e)) return;
     const id = e.target.id;
     if (id === 'iIp') infoIp(); else if (id === 'iCalc') infoCalc(); else if (id === 'iV6') infoV6();
     else if (id === 'cD') convFrom('d'); else if (id === 'cB') convFrom('b'); else if (id === 'cH') convFrom('h');
   }
   function onKey(e) {
     if (!G || !alive() || e.target.matches('input')) return;
+    if (plugDo('onKey', e)) return;
     if (G.id === 'bits' && timer && /^[1-8]$/.test(e.key)) { bitsFlip(8 - +e.key); e.preventDefault(); }
     if ((G.id === 'blitz' || G.id === 'maske') && timer && /^[1-4]$/.test(e.key)) { const btn = lp.querySelectorAll('.lb-opts .opt')[+e.key - 1]; if (btn) btn.click(); e.preventDefault(); }
     if (e.key === 'Enter') { const n = lp.querySelector('[data-lab="next"],[data-lab="snext"],[data-lab="vnext"],[data-lab="go"]'); if (n && e.target === document.body) { n.click(); e.preventDefault(); } }
@@ -654,8 +673,12 @@
   function init(api) {
     A = api; lp = document.getElementById('lp'); panel = document.getElementById('panel');
     lp.addEventListener('click', onClick); lp.addEventListener('submit', onSubmit); lp.addEventListener('input', onInput); document.addEventListener('keydown', onKey);
-    panel.addEventListener('click', e => { const b = e.target.closest('[data-lab]'); if (b) { e.preventDefault(); open(b.dataset.lab); } });
-    const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
+    panel.addEventListener('click', e => {
+      const tb = e.target.closest('[data-labtab]'); if (tb) { e.preventDefault(); A.st().labTab = tb.dataset.labtab; A.persist(); panel.innerHTML = panelHTML(); panel.scrollTop = 0; return; }
+      const b = e.target.closest('[data-lab]'); if (b) { e.preventDefault(); open(b.dataset.lab); }
+    });
+    const css = document.createElement('style'); css.textContent = CSS + PLUG.map(p => p.css || '').join('\n'); document.head.appendChild(css);
+    PLUG.forEach(p => p.init && p.init(kit));
   }
 
   const CSS = `
@@ -667,6 +690,7 @@
 .lb-game small{font-size:13px;color:var(--mute);line-height:1.3;flex:1}.lb-game em{font-style:normal;font-size:12px;font-weight:750;color:var(--ok)}
 .lb-note{font-size:13px;color:var(--mute);margin:10px 2px 0}
 .tabs button[data-f=ueben]{position:relative}
+.lb-tabs{display:flex;gap:6px;margin:0 0 14px;padding:4px;border-radius:99px;background:rgb(128 128 128/.14)}.lb-tabs button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:14px;padding:9px 6px;border-radius:99px;cursor:pointer;min-height:40px}.lb-tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .lb-hud{margin-left:auto;font-weight:800;font-size:14px;white-space:nowrap}
 .lb-wrap{padding:16px 16px 60px;max-width:560px;margin:0 auto}
 .lb-wrap.fl-ok{animation:lbok .35s}.lb-wrap.fl-bad{animation:lbbad .35s}
@@ -700,7 +724,7 @@
 .lb-right{display:block;color:var(--ok);font-weight:800;font-size:15px;font-family:ui-monospace,monospace}
 .lb-task{font-size:19px;font-weight:650;line-height:1.45;margin:6px 0 4px}
 .lb-sol{border-radius:16px;padding:12px 14px;margin:12px 0}.lb-sol.ok{background:rgb(19 145 74/.14)}.lb-sol.bad{background:rgb(215 38 61/.1)}.lb-sol p{margin:6px 0 0}
-.lb-steps{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}.lb-steps.big{gap:8px;font-size:16px}
+.lb-steps{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}.lb-steps.lg{gap:8px;font-size:16px}
 .lb-yn{justify-content:center}.lb-yn .btn{min-width:120px}.lb-yn .btn.ok{background:var(--ok);color:#fff}.lb-yn .btn.bad{background:var(--bad);color:#fff}
 .lb-link{border:0;background:none;color:var(--water);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}
 .lb-info section{padding:18px 0 6px;border-bottom:1px solid var(--line)}.lb-info h2{margin:8px 0 10px;font-size:26px}.lb-info h3{margin:18px 0 6px;font-size:18px}.lb-info p{line-height:1.55}
@@ -722,5 +746,12 @@
 @media(max-width:400px){.tabs button{padding:8px 6px;font-size:14px}.lb-target{font-size:52px}.lb-target.sm{font-size:32px}.lb-bit b{font-size:22px}}
 `;
 
-  window.LAB = { init, open, panelHTML, GAMES, _t: { ip2n, n2ip, mkCalc, v6Short, v6Parse, v6Full, parseCalc, pfxOfMask, explainConv, subnetTask, maskeTask, blitzTask, v6Wrong, v6Rand } };
+  /* Baukasten für weitere Labs */
+  const kit = {
+    get A() { return A; }, get lp() { return lp; }, setG: g => { G = g; }, getG: () => G, timerOn: () => !!timer,
+    frame, W, hud, startTimer, stopTimer, alive, startScreen, endScreen, finish, flash, bestLabel, best,
+    rnd, pick, shuffle, esc, de, XP_CAP, open
+  };
+  function register(p) { PLUG.push(p); (p.GAMES || []).filter(g => g.ipTab).forEach(g => EXTRA_IP.push(g)); }
+  window.LAB = { init, open, panelHTML, GAMES, register, kit, _t: { ip2n, n2ip, mkCalc, v6Short, v6Parse, v6Full, parseCalc, pfxOfMask, explainConv, subnetTask, maskeTask, blitzTask, v6Wrong, v6Rand } };
 })();
