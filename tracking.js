@@ -8,13 +8,19 @@
  * ETT.event(...) aus index.html wird nicht mehr ausgewertet (bleibt als leere Schnittstelle).
  * Konfiguration: config.js (wird automatisch geladen), Supabase-Client lokal in vendor/supabase.js.
  * Ohne config.js läuft alles nur lokal im Browser, ohne Login.
+ *
+ * Datenbank nicht erreichbar (z. B. Supabase-Projekt pausiert, kein Internet):
+ *   - Wer sich auf dem Gerät schon mal angemeldet hat, lernt normal weiter (ETT.mode 'offline').
+ *   - Fortschritt, Likes und "Versteh ich nicht" bleiben im Gerät und werden nachgeschickt, sobald der Server wieder da ist.
+ *   - Mehrere Geräte überschreiben sich nicht: merge() führt lokalen Stand, letzten gemeinsamen Stand und Serverstand zusammen.
  */
 (function () {
   'use strict';
-  const ETT = window.ETT = { mode: 'off', ready: false, isOwner: false, event() { }, flush, openDashboard, logout, unclear };
+  const ETT = window.ETT = { mode: 'off', ready: false, isOwner: false, event() { }, flush, openDashboard, logout, unclear, queueLike, _merge: merge };
   let sb = null, uid = null, me = null, cfg = null;
-  let dirty = false, writing = false, lastSaved = '';
-  const APP_KEY = 'etektok1', UID_KEY = 'etektok-uid';
+  let writing = false, at, needLogin = false, leaving = false, connecting = null, social = false;   // at: updated_at der Serverzeile (undefined = unbekannt, null = keine Zeile)
+  const APP_KEY = 'etektok1', UID_KEY = 'etektok-uid', AUTH_KEY = 'etektok-auth', ME_KEY = 'etektok-me',
+    BASE_KEY = 'etektok-base', PEND_KEY = 'etektok-pending', OUT_KEY = 'etektok-outbox', STASH = 'etektok-stash-';
   const loadScript = src => new Promise((ok, no) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
   const base = (() => { const c = document.currentScript; return c ? c.src.replace(/[^/]*$/, '') : ''; })();
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
@@ -31,17 +37,118 @@
   const inviteLink = code => location.origin + location.pathname + '?code=' + encodeURIComponent(code);
   const titleOf = id => { const a = window.ETT_APP || {}; return (a.modById && a.modById[id] && a.modById[id].h) || (a.byId && a.byId[id] && a.byId[id].h) || id; };
 
+  const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('[ETT] Speicher voll?', e); return false; } };
+
+  /* ---------- Server erreichbar? ---------- */
+  // 540 = Supabase-Projekt pausiert, 502-504/52x/544 = Server startet oder hängt. Wie "kein Netz" behandeln,
+  // sonst wirft der Supabase-Client bei 540 die gespeicherte Anmeldung weg.
+  const DOWN = s => s === 540 || s === 544 || (s >= 502 && s <= 504) || (s >= 520 && s <= 530);
+  async function serverFetch(u, o) {
+    const r = await fetch(u, o);
+    if (DOWN(r.status)) throw new TypeError('Failed to fetch (Server ' + r.status + ')');
+    return r;
+  }
+  const isNetErr = e => /failed to fetch|fetch failed|load failed|networkerror|network|timeout/i.test(String(e && e.message || e));
+  async function probe() {
+    try { await withTimeout(serverFetch(cfg.supabaseUrl + '/rest/v1/profiles?select=id&limit=1', { headers: { apikey: cfg.supabaseKey }, cache: 'no-store' }), 6000); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ---------- Stände zusammenführen (b = letzter gemeinsamer Stand, l = Gerät, r = Server) ---------- */
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  function same(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+    if (!isObj(a) || !isObj(b)) return false;
+    const k = Object.keys(a).filter(x => a[x] !== undefined), m = Object.keys(b).filter(x => b[x] !== undefined);
+    return k.length === m.length && k.every(x => same(a[x], b[x]));
+  }
+  function merge(b, l, r) {
+    if (!isObj(l)) return r; if (!isObj(r)) return l;
+    const base = isObj(b) ? b : null, out = mergeVal('', base || undefined, l, r, base);
+    // Dieselbe Frage auf zwei Geräten gelöst: die 10 XP nur einmal zählen
+    if (base && !same(l.xp, base.xp) && !same(r.xp, base.xp)) {
+      const bx = base.xpq || {}, rx = r.xpq || {};
+      out.xp = Math.max(0, out.xp - 10 * Object.keys(l.xpq || {}).filter(q => l.xpq[q] && rx[q] && !bx[q]).length);
+    }
+    return out;
+  }
+  function mergeVal(key, b, l, r, hasBase) {
+    if (same(l, r)) return l;
+    if (key === 'days') return [...new Set([...(l || []), ...(r || [])])].sort().slice(-400);
+    if (key === 'best') return Math.max(l || 0, r || 0);
+    if (hasBase) { if (same(l, b)) return r; if (same(r, b)) return l; }
+    if (l === undefined) return r; if (r === undefined) return l;
+    if (key === 'xp' || key === 'plays') return hasBase ? Math.max(0, r + l - (b || 0)) : Math.max(l, r);
+    if (key === 'gxp' && isObj(l) && isObj(r) && l.d !== r.d) return l.d > r.d ? l : r;
+    if (isObj(l) && isObj(r)) {
+      const o = {}, bb = isObj(b) ? b : {};
+      new Set([...Object.keys(r), ...Object.keys(l)]).forEach(k => { const v = mergeVal(k, bb[k], l[k], r[k], hasBase); if (v !== undefined) o[k] = v; });
+      return o;
+    }
+    if (Array.isArray(l) && Array.isArray(r)) return r.length > l.length ? r : l;   // Reihenfolge-Aufgaben: weiter gelöster Stand
+    return l;
+  }
+
   /* ---------- eigener Fortschritt (folgt dem Konto auf andere Geräte) ---------- */
+  const unsaved = () => { const l = read(APP_KEY, null); return (!!l && !same(l, read(BASE_KEY, null))) || myOut().length > 0; };
+  function setLocal(d) {   // Speicher und laufende App gemeinsam aktualisieren
+    write(APP_KEY, d);
+    const a = window.ETT_APP; if (a && a.setState) a.setState(d);
+  }
+  async function pull() {
+    const r = await sb.from('progress').select('data,updated_at').eq('user_id', uid).maybeSingle();
+    if (r.error) throw r.error;
+    if (!r.data) { at = null; return; }
+    // Antwort auf den letzten Upload kam nie an, er war aber erfolgreich: dann ist das der gemeinsame Stand
+    const p = read(PEND_KEY, null);
+    if (p && Date.parse(p.at) === Date.parse(r.data.updated_at)) write(BASE_KEY, p.data);
+    const local = read(APP_KEY, null), m = merge(read(BASE_KEY, null), local, r.data.data);
+    if (!same(m, local)) setLocal(m);
+    write(BASE_KEY, r.data.data); write(PEND_KEY, null); at = r.data.updated_at;
+  }
+  async function push() {
+    for (let i = 0; i < 4; i++) {
+      if (at === undefined) await pull();
+      const data = read(APP_KEY, null);
+      if (!data || (at && same(data, read(BASE_KEY, null)))) return;
+      const now = new Date().toISOString(), row = { data, updated_at: now };
+      write(PEND_KEY, { at: now, data });
+      // Nur schreiben, wenn seit dem letzten Lesen kein anderes Gerät gespeichert hat; sonst neu lesen und zusammenführen
+      const r = at === null ? await sb.from('progress').insert(Object.assign({ user_id: uid }, row)).select('updated_at')
+        : await sb.from('progress').update(row).eq('user_id', uid).eq('updated_at', at).select('updated_at');
+      if (r.error && r.error.code !== '23505') throw r.error;
+      if (!r.error && r.data && r.data.length) { at = r.data[0].updated_at; write(BASE_KEY, data); write(PEND_KEY, null); return; }
+      at = undefined;
+    }
+    throw new Error('Konflikt beim Speichern');
+  }
   async function flush() {
     if (ETT.mode !== 'db' || writing) return;
-    const a = localStorage.getItem(APP_KEY) || '';
-    if (!a || a === lastSaved || a.length > 60000) return;
     writing = true;
-    try {
-      const { error } = await sb.from('progress').upsert({ user_id: uid, data: JSON.parse(a), updated_at: new Date().toISOString() });
-      if (error) throw error; lastSaved = a;
-    } catch (e) { console.warn('[ETT] speichern fehlgeschlagen', e); }
+    try { await push(); await sendOut(); }
+    catch (e) { at = undefined; console.warn('[ETT] speichern fehlgeschlagen, wird nachgeholt', e); if (isNetErr(e)) goOffline(); }
     finally { writing = false; }
+  }
+
+  /* ---------- Ausgang: Likes und Meldungen, die noch nicht beim Server sind ---------- */
+  const myOut = () => read(OUT_KEY, []).filter(x => x.uid === uid);
+  function queue(x) { const q = read(OUT_KEY, []); q.push(Object.assign({ uid, id: Date.now() + '-' + Math.random().toString(36).slice(2, 8) }, x)); return write(OUT_KEY, q); }
+  const unqueue = id => write(OUT_KEY, read(OUT_KEY, []).filter(x => x.id !== id));
+  function queueLike(card, on) {
+    if (!uid) return;
+    write(OUT_KEY, read(OUT_KEY, []).filter(x => !(x.uid === uid && x.like === card)));   // nur der letzte Stand zählt
+    queue({ like: card, on: !!on });
+  }
+  async function sendOut() {
+    for (const x of myOut()) {
+      const r = x.unclear ? await sb.from('unclear').insert(x.unclear)
+        : x.on ? await sb.from('likes').upsert({ card_id: x.like, user_id: uid }, { onConflict: 'card_id,user_id', ignoreDuplicates: true })
+          : await sb.from('likes').delete().eq('card_id', x.like).eq('user_id', uid);
+      if (r.error) { if (isNetErr(r.error)) throw r.error; console.warn('[ETT] nachschicken fehlgeschlagen', r.error); continue; }
+      unqueue(x.id);
+    }
   }
 
   // einmal pro Tag "ich war da" melden -> nur Tagessumme wird gezählt
@@ -59,59 +166,118 @@
       try {
         await loadScript(base + 'vendor/supabase.js');
         sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-          auth: { persistSession: true, autoRefreshToken: true, storageKey: 'etektok-auth' },
-          global: { fetch: (u, o) => fetch(u, Object.assign({}, o, { keepalive: !!(o && typeof o.body === 'string' && o.body.length < 60000) })) }
+          auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY },
+          global: { fetch: (u, o) => serverFetch(u, Object.assign({}, o, { keepalive: !!(o && typeof o.body === 'string' && o.body.length < 60000) })) }
         });
       } catch (e) { console.warn('[ETT] Supabase nicht ladbar, nur lokal', e); sb = null; }
     }
     if (sb) {
       injectCss();
-      let session = null;
-      try { session = (await sb.auth.getSession()).data.session; } catch (e) { }
-      if (!session) session = await loginScreen();
-      await startSession(session.user);
-      ETT._sb = sb; ETT._uid = uid;
-      document.body.classList.add('ett-db');
-      try { await loadScript(base + 'social.js'); } catch (e) { console.warn('[ETT] social.js fehlt', e); }
-      if (!ETT.isOwner) ping();
-      setInterval(flush, 20000);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (!ETT.isOwner) ping(); });
+      uid = localStorage.getItem(UID_KEY); me = read(ME_KEY, {});
+      sb.auth.onAuthStateChange(ev => {
+        if (ev !== 'SIGNED_OUT' || leaving) return;
+        if (!localStorage.getItem(UID_KEY)) { if (ETT.ready) location.reload(); return; }   // in anderem Tab abgemeldet
+        if (ETT.mode === 'db') askLogin();
+      });
+      if (uid && !(await probe())) goOffline();
+      else await connect(true);
+      setInterval(() => { if (ETT.mode === 'db') flush(); }, 20000);
+      setInterval(() => { if (document.visibilityState === 'visible') retry(); }, 60000);
+      window.addEventListener('online', retry);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else { retry(); if (ETT.mode === 'db' && !ETT.isOwner) ping(); } });
       window.addEventListener('pagehide', flush);
-    } else ETT.mode = 'local';
+    } else { ETT.mode = 'local'; announce(); }
+  }
+  function announce() {
     ETT.ready = true;
     badge();
     document.dispatchEvent(new CustomEvent('ett:ready', { detail: { mode: ETT.mode, isOwner: ETT.isOwner } }));
   }
 
-  async function startSession(u) {
-    uid = u.id;
-    try { const r = await withTimeout(sb.from('profiles').select('username,display_name,role').eq('id', uid).maybeSingle(), 10000); me = r.data || {}; } catch (e) { me = {}; }
-    ETT.isOwner = me.role === 'ausbilder';
-    let row = null;
-    try { const r = await withTimeout(sb.from('progress').select('data').eq('user_id', uid).maybeSingle(), 10000); if (r.error) throw r.error; row = r.data; }
-    catch (e) { console.warn('[ETT] Laden fehlgeschlagen', e); }
-    const prev = localStorage.getItem(UID_KEY);
-    if (prev !== uid) {
-      const local = localStorage.getItem(APP_KEY);
-      localStorage.setItem(UID_KEY, uid);
-      if (row && row.data) { localStorage.setItem(APP_KEY, JSON.stringify(row.data)); location.reload(); await new Promise(() => { }); }
-      else if (prev && local) { localStorage.removeItem(APP_KEY); location.reload(); await new Promise(() => { }); }
-      // sonst: erster Login auf diesem Gerät, bisheriger lokaler Fortschritt wird übernommen
-    } else if (row && row.data) lastSaved = JSON.stringify(row.data);
-    ETT.mode = 'db';
+  /* ---------- Verbinden, Pause, Wiederkommen ---------- */
+  function connect(first) { return connecting || (connecting = doConnect(first).finally(() => { connecting = null; })); }
+  async function doConnect(first) {
+    let session = null;
+    try { session = (await sb.auth.getSession()).data.session; } catch (e) { }
+    if (!session) {
+      if (uid && localStorage.getItem(AUTH_KEY)) return goOffline();   // Anmeldung noch da, Erneuern ging gerade nicht: später nochmal
+      if (!first) return askLogin();
+      session = await loginScreen();
+    }
+    await startSession(session.user);
+  }
+  function goOffline() {
+    if (ETT.mode === 'offline') return;
+    ETT.mode = 'offline'; at = undefined;
+    ETT.isOwner = !!me && me.role === 'ausbilder';
+    document.body.classList.add('ett-db');
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => { }); } catch (e) { }   // Browser bitten, den Stand nicht aufzuräumen
+    announce();
+  }
+  async function retry() {
+    if (ETT.mode !== 'offline' || needLogin || connecting) return;
+    if (await probe()) await connect(false);
+  }
+  // Server ist da, aber die Anmeldung ist abgelaufen: nicht mitten im Lernen blockieren, nur Bescheid sagen
+  function askLogin() {
+    const was = needLogin; needLogin = true; goOffline(); badge();
+    if (!was) toast('Bitte neu anmelden');
+  }
+  async function relogin() {
+    const s = await loginScreen(true); if (!s) return;
+    await startSession(s.user);
   }
 
+  async function startSession(u) {
+    const prev = localStorage.getItem(UID_KEY), changed = prev !== u.id;
+    if (changed) {
+      if (prev) stash(prev);
+      const mine = read(STASH + u.id, null);
+      if (mine || prev) setLocal(mine ? mine.data : null);
+      write(BASE_KEY, mine && mine.base); write(PEND_KEY, mine && mine.pend); write(ME_KEY, null); me = {};
+      localStorage.setItem(UID_KEY, u.id); write(STASH + u.id, null);
+      if (social) { location.reload(); await new Promise(() => { }); }   // social.js hängt am alten Konto
+    }
+    uid = u.id; needLogin = false; at = undefined;
+    try {
+      const r = await withTimeout(sb.from('profiles').select('username,display_name,role').eq('id', uid).maybeSingle(), 10000);
+      if (r.error) throw r.error;
+      me = r.data || {}; write(ME_KEY, { username: me.username, role: me.role });
+      await withTimeout(pull(), 10000);
+    } catch (e) {
+      console.warn('[ETT] Laden fehlgeschlagen', e);
+      if (isNetErr(e)) { goOffline(); badge(); return; }
+    }
+    ETT.isOwner = me.role === 'ausbilder';
+    ETT.mode = 'db'; ETT._sb = sb; ETT._uid = uid;
+    document.body.classList.add('ett-db');
+    if (!social) { try { await loadScript(base + 'social.js'); social = true; } catch (e) { console.warn('[ETT] social.js fehlt', e); } }
+    if (!ETT.isOwner) ping();
+    announce();
+    flush();
+  }
+
+  // Stand eines Kontos auf dem Gerät aufheben, solange er nicht beim Server ist
+  function stash(id) {
+    const data = read(APP_KEY, null), b = read(BASE_KEY, null);
+    return !data || same(data, b) || write(STASH + id, { data, base: b, pend: read(PEND_KEY, null) });
+  }
   async function logout() {
-    await flush();
-    try { await sb.auth.signOut(); } catch (e) { }
-    [APP_KEY, UID_KEY].forEach(k => localStorage.removeItem(k));
+    if (ETT.mode === 'db') await withTimeout(flush(), 8000).catch(() => { });
+    const warn = (unsaved() ? 'Dein letzter Stand ist noch nicht auf dem Server. Er bleibt auf diesem Gerät und wird gesichert, wenn du dich hier wieder anmeldest. ' : '')
+      + (ETT.mode === 'offline' ? 'Solange der Server nicht erreichbar ist, kommst du nach dem Abmelden nicht mehr rein. ' : '');
+    if (warn && !confirm(warn + 'Trotzdem abmelden?')) return;
+    if (!stash(uid)) { toast('Abmelden geht gerade nicht, dein Stand wäre weg.'); return; }
+    leaving = true;
+    try { await withTimeout(sb.auth.signOut(), 5000); } catch (e) { }
+    [APP_KEY, UID_KEY, AUTH_KEY, ME_KEY, BASE_KEY, PEND_KEY].forEach(k => localStorage.removeItem(k));
     location.reload();
   }
 
   /* ---------- Login / Registrierung ---------- */
   const norm = u => String(u || '').trim().toLowerCase();
   const mail = u => norm(u) + '@' + ((cfg && cfg.emailDomain) || 'azubi.etektok.app');
-  function loginScreen() {
+  function loginScreen(canSkip) {
     return new Promise(done => {
       const o = el('div', 'ett-o ett-login'), w = el('form', 'ett-card'); o.appendChild(w);
       let reg = !!invite;
@@ -132,6 +298,7 @@
         const sw = el('button', 'ett-link'); sw.type = 'button'; sw.textContent = reg ? 'Ich hab schon ein Konto' : 'Neu hier? Konto anlegen';
         sw.onclick = () => { reg = !reg; draw(); };
         w.append(go, sw);
+        if (canSkip) { const no = el('button', 'ett-link', 'Später'); no.type = 'button'; no.onclick = () => { o.remove(); done(null); }; w.appendChild(no); }
         w.onsubmit = async e => {
           e.preventDefault(); go.disabled = true; err.textContent = '';
           try {
@@ -148,7 +315,7 @@
               : /already registered|already exists/i.test(m) ? 'Den Benutzernamen gibt es schon.'
               : /database error|invite|einladung/i.test(m) ? 'Einladungscode stimmt nicht.'
               : /password/i.test(m) ? 'Passwort zu schwach: mindestens 8 Zeichen.'
-              : /fetch|network/i.test(m) ? 'Keine Verbindung zum Server. Internet da?' : m;
+              : isNetErr(m) ? 'Der Server ist gerade nicht erreichbar. Wenn dein Internet geht, macht er Pause: Sag kurz deinem Ausbilder Bescheid.' : m;
             go.disabled = false;
           }
         };
@@ -160,7 +327,7 @@
 
   const css = `
   .ett-b{position:fixed;left:10px;top:10px;z-index:90;font:600 12px/1 system-ui,sans-serif;height:34px;min-width:34px;padding:0 10px;border-radius:999px;border:1px solid #ffffff2a;background:#000a;color:#fff;backdrop-filter:blur(6px);cursor:pointer}
-  .ett-b.ett-in{position:static;flex:none;background:rgb(128 128 128/.22);border:0;backdrop-filter:none}
+  .ett-b.ett-in{position:static;color:inherit;flex:none;background:rgb(128 128 128/.22);border:0;backdrop-filter:none}
   .ett-b:focus-visible{outline:2px solid #5ef;outline-offset:2px}
   .ett-o{position:fixed;inset:0;z-index:100;background:#0b0d12;color:#e8eaf0;overflow:auto;font:14px/1.45 system-ui,sans-serif}
   .ett-o *{box-sizing:border-box}.ett-w{max-width:1100px;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -200,9 +367,16 @@
   const ago = ts => { if (!ts) return '–'; const d = Math.floor((Date.now() - new Date(ts)) / 86400000); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
 
   function badge() {
-    if (ETT.mode !== 'db') return;
+    document.querySelectorAll('.ett-b').forEach(x => x.remove());
+    if (ETT.mode !== 'db' && ETT.mode !== 'offline') return;
     const b = el('button', 'ett-b');
-    if (ETT.isOwner) { b.textContent = '📊'; b.title = 'Ausbilder-Bereich'; b.setAttribute('aria-label', 'Ausbilder-Bereich'); b.onclick = openDashboard; }
+    if (needLogin) { b.textContent = 'Login'; b.title = 'Neu anmelden, damit dein Fortschritt gesichert wird'; b.onclick = relogin; }
+    else if (ETT.mode === 'offline') {
+      b.textContent = 'Offline'; b.title = 'Server nicht erreichbar'; b.setAttribute('aria-label', 'Offline: Server nicht erreichbar');
+      b.onclick = () => alertBox('Der Server ist gerade nicht erreichbar. Du kannst ganz normal weiterlernen: Dein Fortschritt bleibt auf diesem Gerät und wird automatisch gesichert, sobald der Server wieder da ist. Bitte bis dahin nicht die Browserdaten löschen. Kommentare und Teilen gehen gerade nicht.'
+        + (ETT.isOwner ? ' Für dich als Ausbilder: Wenn dein Internet geht, ist die Datenbank vermutlich pausiert. In Supabase das Projekt öffnen und auf „Resume project“ klicken.' : ''), true);
+    }
+    else if (ETT.isOwner) { b.textContent = '📊'; b.title = 'Ausbilder-Bereich'; b.setAttribute('aria-label', 'Ausbilder-Bereich'); b.onclick = openDashboard; }
     else {
       b.textContent = 'ⓘ'; b.title = 'Konto und Datenschutz'; b.setAttribute('aria-label', 'Konto und Datenschutz');
       b.onclick = () => alertBox('Angemeldet als ' + ((me && me.username) || '?') + '. Dein Lernfortschritt wird nur für dich gespeichert, damit er auf jedem Gerät da ist. Dein Ausbilder sieht davon nichts, nur wie viele Azubis die App insgesamt nutzen. Was du mit „Versteh ich nicht“ meldest, sieht er (auf Wunsch anonym). Likes, Kommentare und deinen Vornamen sehen auch die anderen Azubis.', true);
@@ -210,6 +384,7 @@
     const top = document.getElementById('top');
     if (top) { b.classList.add('ett-in'); top.insertBefore(b, top.querySelector('.tabs')); } else document.body.appendChild(b);
   }
+  function toast(t) { const x = document.getElementById('toast'); if (!x) return; x.textContent = t; x.classList.add('on'); setTimeout(() => x.classList.remove('on'), 2600); }
   function alertBox(text, withLogout) {
     const o = el('div', 'ett-o'); o.style.background = '#000c'; o.style.display = 'grid'; o.style.placeItems = 'center'; o.style.padding = 'env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
     const w = el('div'); w.style.cssText = 'max-width:380px;background:#151925;border-radius:16px;padding:20px;margin:16px';
@@ -222,7 +397,7 @@
 
   /* ---------- "Versteh ich nicht" (freiwillig) ---------- */
   function unclear(topic, card) {
-    if (ETT.mode !== 'db') return;
+    if (ETT.mode !== 'db' && ETT.mode !== 'offline') return;
     const o = el('div', 'ett-o ett-login'), w = el('form', 'ett-card'); o.appendChild(w);
     const close = () => o.remove();
     w.append(el('h2', null, 'Versteh ich nicht 🤔'), el('p', 'ett-m', titleOf(topic)));
@@ -235,10 +410,13 @@
     w.append(l, cl, err, go, no);
     w.onsubmit = async e => {
       e.preventDefault(); go.disabled = true;
-      const { error } = await sb.from('unclear').insert({ topic: String(topic || '').slice(0, 60), card_id: card ? String(card).slice(0, 60) : null, note: t.value.trim() || null, user_id: cb.checked ? null : uid });
-      if (error) { err.textContent = 'Hat nicht geklappt. Internet da?'; go.disabled = false; return; }
+      const row = { topic: String(topic || '').slice(0, 60), card_id: card ? String(card).slice(0, 60) : null, note: t.value.trim() || null, user_id: cb.checked ? null : uid };
+      let later = ETT.mode !== 'db', error = null;
+      if (!later) { error = (await sb.from('unclear').insert(row)).error; later = !!error && isNetErr(error); }
+      if (later) error = queue({ unclear: row }) ? null : true;
+      if (error) { err.textContent = 'Hat nicht geklappt. Probier es gleich nochmal.'; go.disabled = false; return; }
       close();
-      const x = document.getElementById('toast'); if (x) { x.textContent = 'Danke! Dein Ausbilder kümmert sich drum.'; x.classList.add('on'); setTimeout(() => x.classList.remove('on'), 1800); }
+      toast(later ? 'Gemerkt, geht später raus!' : 'Danke! Dein Ausbilder kümmert sich drum.');
     };
     o.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     document.body.appendChild(o); t.focus();

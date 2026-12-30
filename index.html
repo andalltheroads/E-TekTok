@@ -740,12 +740,13 @@ const MODS=[
 {id:'virt',g:'it',lf:'LF 11',v:'virtualisierung',h:'10 Server in einer Kiste',sub:'Hypervisor, Snapshots, IaaS, PaaS, SaaS',cap:'#virtualisierung #cloud #lf11',cards:['vm1','vm2'],quiz:['qvm1','qvm2','qvm3']}
 ];
 MODS.forEach(m=>CARDS.push({id:'v-'+m.id,k:'vid',th:'v',v:m.v,h:m.h,cap:m.cap,sp:m.sp,mod:m.id}));
-let st={xp:0,xpq:{},ans:{},like:{},save:{},ord:[],lab:{u:12,r:24},cost:{w:450,h:4,p:0.35}};
+const fresh=()=>({xp:0,xpq:{},ans:{},like:{},save:{},ord:[],lab:{u:12,r:24},cost:{w:450,h:4,p:0.35}});
+let st=fresh();
 try{const s=JSON.parse(localStorage.getItem('etektok1')||'null');if(s&&typeof s==='object')st=Object.assign(st,s)}catch(e){}
 // Lerntage für den Streak (bleibt beim Azubi, geht nicht an den Ausbilder)
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-if(!Array.isArray(st.days))st.days=[];
-if(!st.days.includes(dayKey(Date.now()))){st.days.push(dayKey(Date.now()));st.days=st.days.slice(-400);try{localStorage.setItem('etektok1',JSON.stringify(st))}catch(e){}}
+const markDay=()=>{if(!Array.isArray(st.days))st.days=[];
+if(!st.days.includes(dayKey(Date.now()))){st.days.push(dayKey(Date.now()));st.days=st.days.slice(-400);try{localStorage.setItem('etektok1',JSON.stringify(st))}catch(e){}}};markDay();
 const persist=()=>{try{localStorage.setItem('etektok1',JSON.stringify(st))}catch(e){}};
 const fmt=(n,d=2)=>n.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
 const nb=t=>typeof t==='string'?t.replace(/(\d) (V|A|Ω|W|mA|h|kWh|€|%)(?![\wÀ-ÿ])/g,'$1\u00a0$2'):t;
@@ -897,7 +898,7 @@ function openSheet(c){lastFocus=document.activeElement;document.getElementById('
 function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on');if(lastFocus)lastFocus.focus()}
 document.getElementById('shX').addEventListener('click',closeSheet);scrim.addEventListener('click',closeSheet);
 
-function toggle(el,key){const id=el.dataset.id;st[key][id]=!st[key][id];persist();if(key==='like'&&SOC())SOC().like(id,st[key][id]);
+function toggle(el,key){const id=el.dataset.id;st[key][id]=!st[key][id];persist();if(key==='like'){if(SOC())SOC().like(id,st[key][id]);else if(window.ETT&&ETT.queueLike)ETT.queueLike(id,st[key][id])}
   const b=el.querySelector(`[data-act="${key}"]`);if(b)b.setAttribute('aria-pressed',st[key][id]);
   if(key==='save')toast(st.save[id]?'Gemerkt':'Entfernt')}
 
@@ -1071,7 +1072,8 @@ function closeLP(){if(!lp.classList.contains('on'))return;lp.classList.remove('o
 lp.addEventListener('scroll',()=>{if(lp.scrollTop+lp.clientHeight>=lp.scrollHeight*0.9)lp.dataset.done='1';const b=document.getElementById('lpbar');if(b)b.style.width=(lp.scrollTop/Math.max(1,lp.scrollHeight-lp.clientHeight)*100)+'%'});
 
 if(window.LAB)LAB.init({st:()=>st,addXP,persist,toast,ev,tile,BACK,pauseAll,closeLP,showTab,MODS:()=>MODS});
-window.ETT_APP={modById,byId,goCard:id=>{closeLP();closeSheet&&sheet.classList.contains('on')&&closeSheet();showTab('all');const i=list.findIndex(x=>x.id===id);if(i>=0)setTimeout(()=>feed.scrollTo({top:i*feed.clientHeight}),30)}};
+// setState: tracking.js hat den Stand mit dem Server zusammengeführt (null = leeres Konto)
+window.ETT_APP={modById,byId,setState:s=>{st=Object.assign(fresh(),s||{});markDay();document.getElementById('xp').textContent=st.xp;if(cur===0&&filter==='all'&&!lp.classList.contains('on'))render()},goCard:id=>{closeLP();closeSheet&&sheet.classList.contains('on')&&closeSheet();showTab('all');const i=list.findIndex(x=>x.id===id);if(i>=0)setTimeout(()=>feed.scrollTo({top:i*feed.clientHeight}),30)}};
 // Likes/Kommentare/Teilen erscheinen, sobald man eingeloggt ist; Viral-Feed nach dem ersten Laden der Zahlen neu sortieren
 document.addEventListener('ett:ready',()=>{if(SOC()&&cur===0)render()});
 document.addEventListener('ett:counts',()=>{if((st.algo||'random')==='viral'&&cur===0&&filter==='all')render()});

@@ -73,12 +73,10 @@
   const feedEl = document.getElementById('feed') || document.body;
   new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }).observe(feedEl, { childList: true, subtree: true });
 
-  async function like(id, on) {
+  function like(id, on) {
     const c = counts[id] || (counts[id] = { likes: 0, comments: 0 });
     c.likes = Math.max(0, c.likes + (on ? 1 : -1)); paint(id);
-    const r = on ? await sb.from('likes').upsert({ card_id: id, user_id: uid }, { onConflict: 'card_id,user_id', ignoreDuplicates: true })
-      : await sb.from('likes').delete().eq('card_id', id).eq('user_id', uid);
-    if (r.error) { c.likes = Math.max(0, c.likes + (on ? -1 : 1)); paint(id); toast(errText(r.error)); }
+    ETT.queueLike(id, on); ETT.flush();   // geht sofort raus oder später, wenn der Server gerade weg ist
   }
 
   /* ---------- Bottom-Sheet ---------- */
