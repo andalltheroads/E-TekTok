@@ -31,3 +31,8 @@ Erst auf GitHub Pages (https) funktioniert der Button „Als App installieren“
 - „Versteh ich nicht“: freiwillig, auf Wunsch anonym.
 - Likes, Kommentare, Teilen: für alle angemeldeten Azubis sichtbar (Teilen nur für Absender und Empfänger).
 - Keine Lernzeiten, keine Quiz-Ergebnisse, keine Klickverläufe beim Ausbilder.
+
+## Wenn die Datenbank pausiert ist (Gratis-Tarif, etwa 7 Tage kaum Nutzung)
+- Wer sich auf dem Gerät schon angemeldet hat, lernt normal weiter. Oben links steht „Offline“. Fortschritt, Gecheckt-Klicks und „Versteh ich nicht“ bleiben auf dem Gerät und werden automatisch nachgeschickt.
+- Nicht möglich während der Pause: neue Konten, Anmelden auf einem neuen Gerät oder nach dem Abmelden, Kommentare, Teilen, Ausbilder-Bereich.
+- Wieder einschalten: Supabase > Projekt öffnen > „Resume project“.
